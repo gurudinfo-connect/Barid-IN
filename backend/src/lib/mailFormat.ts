@@ -1,0 +1,4 @@
+export const escapeHtml = (s: unknown) => String(s ?? '—').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]!));
+// Deliberately restricted formatting syntax, no raw HTML, scripts, remote images or arbitrary links.
+export function richHtml(body: string) { return escapeHtml(body).replace(/\*\*([^*\n]+)\*\*/g,'<strong>$1</strong>').replace(/_([^_\n]+)_/g,'<em>$1</em>').replace(/\n/g,'<br>'); }
+export const branded = (content: string) => `<div style="max-width:640px;margin:auto;font-family:Arial,sans-serif;color:#172033;line-height:1.6"><div style="background:#00183f;color:white;padding:20px;font-size:24px;font-weight:bold">Barid-IN</div><div style="padding:24px;border:1px solid #ddd">${content}<p style="color:#64748b;font-size:12px">Barid-IN Ticketing System</p></div></div>`;

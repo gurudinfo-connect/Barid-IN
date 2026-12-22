@@ -1,0 +1,49 @@
+services:
+  postgres:
+    image: postgres:16-alpine
+    environment:
+      POSTGRES_USER: ${POSTGRES_USER:-barid_in_tickets}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:-aiyyaar@123}
+      POSTGRES_DB: ${POSTGRES_DB:-barid_in_tickets}
+    volumes: [barid_in_tickets_pgdata:/var/lib/postgresql/data]
+    ports: ["127.0.0.1:${POSTGRES_HOST_PORT:-5435}:5432"]   # for local tools / `npm run dev`; not exposed to the network
+    healthcheck: { test: ["CMD-SHELL", "pg_isready -U ${POSTGRES_USER:-barid_in_tickets} -d ${POSTGRES_DB:-barid_in_tickets}"], interval: 5s, timeout: 5s, retries: 10 }
+  backend:
+    build: ./backend
+    depends_on: { postgres: { condition: service_healthy } }
+    environment:
+      # Set DATABASE_URL in .env to use a different / external Postgres; otherwise the bundled container above is used.
+      DATABASE_URL: ${DATABASE_URL:-postgres://barid_in_tickets:${POSTGRES_PASSWORD:-aiyyaar@123}@postgres:5432/barid_in_tickets}
+      JWT_SECRET: ${JWT_SECRET:?set JWT_SECRET in .env}
+      RUN_SEED: ${RUN_SEED:-true}
+      SEED_DEMO: ${SEED_DEMO:-true}
+      ADMIN_EMAIL: ${ADMIN_EMAIL:-admin@barid-in.com}
+      ADMIN_PASSWORD: ${ADMIN_PASSWORD:-Admin@123}
+      STORAGE_DIR: /app/storage
+      # Subscription plan: basic = audio/video calls, bulk mailing and email management locked; premium = unlocked.
+      SUBSCRIPTION_PLAN: ${SUBSCRIPTION_PLAN:-basic}
+      APP_PUBLIC_URL: ${APP_PUBLIC_URL:-http://localhost:3100}
+      CORS_ORIGINS: ${CORS_ORIGINS:-http://localhost:3100,http://localhost:5173}
+      MAIL_INTERVAL_MS: ${MAIL_INTERVAL_MS:-3000}
+      SMTP_HOST: ${SMTP_HOST:-smtp.gmail.com}
+      SMTP_PORT: ${SMTP_PORT:-587}
+      SMTP_USER: ${SMTP_USER:-gurussad@aiyyaartechsol.com}
+      SMTP_PASSWORD: ${SMTP_PASSWORD:-dzgs swxr pmfj cnsu}
+      EMAIL_FROM: ${EMAIL_FROM:-Barid-IN <no-reply@aiyyaartechsol.com>}
+      # Internal audio / video calling (WebRTC). STUN works out of the box; add a TURN server for users behind strict firewalls / symmetric NAT.
+      WEBRTC_STUN_URLS: ${WEBRTC_STUN_URLS-stun:stun.l.google.com:19302}
+      WEBRTC_TURN_URLS: ${WEBRTC_TURN_URLS:-}
+      WEBRTC_TURN_SECRET: ${WEBRTC_TURN_SECRET:-}
+      WEBRTC_TURN_TTL_SECONDS: ${WEBRTC_TURN_TTL_SECONDS:-3600}
+      WEBRTC_TURN_USERNAME: ${WEBRTC_TURN_USERNAME:-}
+      WEBRTC_TURN_CREDENTIAL: ${WEBRTC_TURN_CREDENTIAL:-}
+      CALL_RING_TIMEOUT_MS: ${CALL_RING_TIMEOUT_MS:-45000}
+      CALL_RECONNECT_GRACE_MS: ${CALL_RECONNECT_GRACE_MS:-20000}
+    volumes: [uploads:/app/storage]
+  frontend:
+    build: ./frontend
+    depends_on: [backend]
+    ports: ["${FRONTEND_PORT:-3100}:80"]
+volumes:
+  barid_in_tickets_pgdata:
+  uploads:
