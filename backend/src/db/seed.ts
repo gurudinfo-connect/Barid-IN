@@ -73,7 +73,22 @@ async function seed() {
   const general = (await query<any>(`SELECT id FROM conversations WHERE direct_key='channel:general'`))[0].id;
   await query(`INSERT INTO conversation_members (conversation_id, user_id) SELECT $1, cu.user_id FROM company_users cu WHERE cu.company_id=$2 ON CONFLICT DO NOTHING`, [general, cid]);
 
-  if (process.env.SEED_DEMO !== 'false' && (await query<any>(`SELECT COUNT(*)::int n FROM tickets`))[0].n === 0) await demo(cid, adminId, general, mkUser, teamId);
+
+const seedDemoEnabled =
+  String(process.env.SEED_DEMO ?? 'false')
+    .trim()
+    .toLowerCase() === 'true';
+
+if (seedDemoEnabled) {
+  const tickets = await query<any>(
+    `SELECT COUNT(*)::int AS n FROM tickets`
+  );
+
+  if (tickets[0].n === 0) {
+    await demo(cid, adminId, general, mkUser, teamId);
+  }
+}
+
   console.log('Seed complete.');
 }
 
