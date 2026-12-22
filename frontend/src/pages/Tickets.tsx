@@ -14,8 +14,8 @@ const TYPE_NAMES: Record<string, string> = { incident: 'incidents', service_requ
 /** Locks the Favorites ▾ pages (Starred tickets / Tickets I am watching) by plan; everything else passes straight through. */
 export default function Tickets() {
   const [q] = useSearchParams(); const view = q.get('view'); const type = q.get('type');
-  if (view === 'favorites' && isLocked('starred_tickets')) return <LockedFeature feature="starred_tickets" />;
-  if (view === 'watching' && !type && isLocked('watched_tickets')) return <LockedFeature feature="watched_tickets" />;
+  if (view === 'favorites' && isLocked('starred_tickets')) return <LockedFeature feature="starred_tickets"><TicketsList /></LockedFeature>;
+  if (view === 'watching' && !type && isLocked('watched_tickets')) return <LockedFeature feature="watched_tickets"><TicketsList /></LockedFeature>;
   return <TicketsList />;
 }
 

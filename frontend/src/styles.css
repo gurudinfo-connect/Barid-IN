@@ -450,3 +450,6 @@ html{scrollbar-width:none;-ms-overflow-style:none}html::-webkit-scrollbar,body::
 
 /* lock marker at the right edge of a locked menu entry (entry still opens its page, which shows the lock message) */
 .dd-lock{margin-left:auto;display:inline-flex;align-items:center;color:var(--muted);opacity:.85}
+
+/* page shown under a lock card: visible but untouchable */
+.locked-body{opacity:.55;pointer-events:none;user-select:none;filter:grayscale(.35)}
