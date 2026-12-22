@@ -1,18 +1,17 @@
 import React, { useRef, useState } from 'react';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { api, apiForm, fmtDateTime, getUser, qs, roleOf } from '../api';
-import { Empty, PageHead } from '../ui';
-import { UPGRADE_MESSAGE, usePlan } from '../plan';
+import { PageHead } from '../ui';
 import { Link } from 'react-router-dom';
 import { baseFor } from '../api';
 import NotFound from './NotFound';
+import LockedFeature from '../LockedFeature';
+import { FeatureKey, isLocked } from '../subscription';
 type Kind='to'|'cc'|'bcc';
 type Person={id:string;name:string;email:string;department_id:string|null;department:string|null;role:string;teams:string[]};
 export function useMailCapability(){return useQuery({queryKey:['mail-capability',getUser()?.id],queryFn:()=>api('/mail/capability'),staleTime:30000});}
 function MailGate({children}:{children:React.ReactNode}){const q=useMailCapability();if(q.isLoading)return <p className="sub">Checking mailing permission…</p>;if(q.isError)return <p role="alert">Unable to check mailing permission. Please reload.</p>;return q.data?.allowed?<>{children}</>:<NotFound/>;}
-export default function Mail({dashboard=false}:{dashboard?:boolean}){return <MailGate><PlanGate title={dashboard?'Email Management':'Bulk Mailing'}>{dashboard?<MailDashboard/>:<Compose/>}</PlanGate></MailGate>;}
-// Covers people who open a mail page's address directly (bookmark, typed URL) on a plan without it.
-function PlanGate({title,children}:{title:string;children:React.ReactNode}){const{loading,bulkMailLocked}=usePlan();if(loading)return <p className="sub">Checking your plan…</p>;return bulkMailLocked?<><PageHead crumbs={[{label:title}]} title={title}/><div className="card"><Empty icon="lock" title={`${title} is locked`}>{UPGRADE_MESSAGE}</Empty></div></>:<>{children}</>;}
+export default function Mail({dashboard=false}:{dashboard?:boolean}){const feature:FeatureKey=dashboard?'email_management':'bulk_mailing';if(isLocked(feature))return <LockedFeature feature={feature}/>;return <MailGate>{dashboard?<MailDashboard/>:<Compose/>}</MailGate>;}
 function Compose(){
  const qc=useQueryClient(),base=baseFor(roleOf()),rec=useQuery({queryKey:['mail-recipients'],queryFn:()=>api('/mail/recipients')}),templates=useQuery({queryKey:['mail-templates'],queryFn:()=>api('/mail/templates')}),teams=useQuery({queryKey:['mail-teams'],queryFn:()=>api('/config/teams')});
  const people:Person[]=rec.data?.data||[];const [chosen,setChosen]=useState<Record<string,Kind>>({}),[kind,setKind]=useState<Kind>('to'),[search,setSearch]=useState(''),[department,setDepartment]=useState(''),[role,setRole]=useState(''),[team,setTeam]=useState(''),[subject,setSubject]=useState(''),[body,setBody]=useState(''),[files,setFiles]=useState<File[]>([]),[preview,setPreview]=useState(false),[busy,setBusy]=useState(false),[msg,setMsg]=useState(''),[error,setError]=useState('');

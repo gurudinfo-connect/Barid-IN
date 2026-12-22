@@ -7,7 +7,7 @@ import { useLookup } from '../components';
 import { useCall } from '../calls/CallProvider';
 import { CallHistory } from '../calls/CallHistory';
 import { presenceLabel, usePresence } from '../calls/realtime';
-import { LockBadge, usePlan } from '../plan';
+import { isLocked, useFeatureGuard } from '../subscription';
 
 const fmtTime = (d: string) => new Date(d).toLocaleTimeString('en-GB', { hour: '2-digit', minute: '2-digit' });
 const dayLabel = (d: string) => { const x = new Date(d); const t = new Date(); return x.toDateString() === t.toDateString() ? 'Today' : x.toLocaleDateString('en-GB', { day: '2-digit', month: 'short', year: 'numeric' }); };
@@ -56,16 +56,14 @@ function DirectStatus({ conv }: { conv: any }) {
 }
 /** Audio / video call buttons + the "more" menu in a direct-message header. Calls are placed over the existing direct conversation. */
 function CallButtons({ conv }: { conv: any }) {
-  const { state, engine } = useCall(); const [menu, setMenu] = useState(false); const [hist, setHist] = useState(false); const box = useRef<HTMLDivElement>(null);
+  const { state, engine } = useCall(); const guard = useFeatureGuard(); const locked = isLocked('calls'); const [menu, setMenu] = useState(false); const [hist, setHist] = useState(false); const box = useRef<HTMLDivElement>(null);
   const free = state.phase === 'idle' || state.phase === 'ended';
-  const { callsLocked, upgrade } = usePlan();
   useEffect(() => { const h = (e: MouseEvent) => { if (!box.current?.contains(e.target as Node)) setMenu(false); }; document.addEventListener('mousedown', h); return () => document.removeEventListener('mousedown', h); }, []);
   const peer = { id: conv.other_user_id, name: conv.title, role: conv.other_role };
-  const go = (type: 'audio' | 'video') => callsLocked ? upgrade() : engine.startCall({ conversationId: conv.id, peer, type });
-  const tip = (kind: string) => callsLocked ? `${kind} call (locked)` : free ? `Start ${kind.toLowerCase()} call` : 'You are already in a call';
+  const go = (type: 'audio' | 'video') => { if (guard('calls')) return; engine.startCall({ conversationId: conv.id, peer, type }); };
   return <div className="call-actions-h" ref={box}>
-    <button className={`btn sm call-start ${callsLocked ? 'is-locked' : ''}`} disabled={!callsLocked && !free} onClick={() => go('audio')} title={tip('Audio')} aria-label={`Audio call ${conv.title}${callsLocked ? ' (locked)' : ''}`}><Ic n="phone" />{callsLocked && <LockBadge />}</button>
-    <button className={`btn primary sm call-start ${callsLocked ? 'is-locked' : ''}`} disabled={!callsLocked && !free} onClick={() => go('video')} title={tip('Video')} aria-label={`Video call ${conv.title}${callsLocked ? ' (locked)' : ''}`}><Ic n="video" />{callsLocked && <LockBadge />}</button>
+    <button className="btn sm call-start" disabled={!free && !locked} onClick={() => go('audio')} title={locked ? 'Locked — higher plan required' : free ? 'Start audio call' : 'You are already in a call'} aria-label={`Audio call ${conv.title}`}><Ic n="phone" />{locked && <span className="lock-badge"><Ic n="lock" /></span>}</button>
+    <button className="btn primary sm call-start" disabled={!free && !locked} onClick={() => go('video')} title={locked ? 'Locked — higher plan required' : free ? 'Start video call' : 'You are already in a call'} aria-label={`Video call ${conv.title}`}><Ic n="video" />{locked && <span className="lock-badge"><Ic n="lock" /></span>}</button>
     <div className="nav-item"><button className="btn ghost sm" aria-haspopup="menu" aria-expanded={menu} aria-label="More actions" onClick={() => setMenu(m => !m)}><Ic n="more" /></button>
       {menu && <div className="dd open" role="menu" style={{ right: 0, left: 'auto' }}><button role="menuitem" onClick={() => { setMenu(false); setHist(true); }}><Ic n="clock" /> Call history with {conv.title}</button></div>}</div>
     {hist && <Modal title={`Calls with ${conv.title}`} onClose={() => setHist(false)} width={480}><CallHistory withUser={conv.other_user_id} compact /></Modal>}

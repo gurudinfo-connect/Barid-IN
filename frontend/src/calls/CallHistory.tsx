@@ -4,7 +4,7 @@ import { ago, api, qs, roleLabel } from '../api';
 import { Avatar, Empty, Ic, Skeleton } from '../ui';
 import { useCall } from './CallProvider';
 import { fmtClock } from './CallUI';
-import { LockBadge, usePlan } from '../plan';
+import { isLocked, useFeatureGuard } from '../subscription';
 
 export const callLabel = (c: any) => {
   const out = c.direction === 'outgoing';
@@ -18,16 +18,15 @@ const bad = (c: any) => c.status === 'failed' || (c.direction === 'incoming' && 
 
 /** My finished calls (optionally just with one colleague). Each row can start a new call back. */
 export function CallHistory({ withUser, compact }: { withUser?: string; compact?: boolean }) {
-  const { state, engine } = useCall(); const q = useQuery({ queryKey: ['call-history', withUser || ''], queryFn: () => api(`/calls/history${qs({ with: withUser })}`), refetchInterval: 15000 });
+  const { state, engine } = useCall(); const guard = useFeatureGuard(); const locked = isLocked('calls'); const q = useQuery({ queryKey: ['call-history', withUser || ''], queryFn: () => api(`/calls/history${qs({ with: withUser })}`), refetchInterval: 15000 });
   const idle = state.phase === 'idle' || state.phase === 'ended';
-  const { callsLocked, upgrade } = usePlan();
-  const callBack = (c: any, type: 'audio' | 'video') => callsLocked ? upgrade() : engine.startCall({ conversationId: c.conversation_id, peer: { id: c.other_user_id, name: c.other_name, role: c.other_role }, type });
   if (q.isLoading) return <div style={{ padding: 14 }}><Skeleton rows={3} /></div>;
   const rows: any[] = q.data?.data || [];
   if (!rows.length) return <Empty icon="phone" title="No calls yet">Calls you make and receive appear here.</Empty>;
   return <ul className="call-hist" aria-label="Call history">{rows.map(c => <li key={c.id}>
     <Avatar name={c.other_name} /><div className="tx"><b>{c.other_name}{!compact && <small> {roleLabel(c.other_role)}</small>}</b>
       <span className={bad(c) ? 'bad' : ''}><Ic n={c.call_type === 'video' ? 'video' : 'phone'} /> {callLabel(c)}{c.duration_seconds ? ` · ${fmtClock(c.duration_seconds)}` : ''} · {ago(c.started_at)}</span></div>
-    {c.conversation_id && <div className="acts">{(['audio', 'video'] as const).map(type => { const name = type === 'audio' ? 'Audio call' : 'Video call'; return <button key={type} className={`btn ghost sm ${callsLocked ? 'is-locked' : ''}`} disabled={!callsLocked && !idle} title={callsLocked ? `${name} (locked)` : name} aria-label={`${name} ${c.other_name}${callsLocked ? ' (locked)' : ''}`} onClick={() => callBack(c, type)}><Ic n={type === 'audio' ? 'phone' : 'video'} />{callsLocked && <LockBadge />}</button>; })}</div>}
+    {c.conversation_id && <div className="acts"><button className="btn ghost sm" disabled={!idle && !locked} title={locked ? 'Locked — higher plan required' : 'Audio call'} aria-label={`Audio call ${c.other_name}`} onClick={() => { if (guard('calls')) return; engine.startCall({ conversationId: c.conversation_id, peer: { id: c.other_user_id, name: c.other_name, role: c.other_role }, type: 'audio' }); }}><Ic n="phone" />{locked && <span className="lock-badge"><Ic n="lock" /></span>}</button>
+      <button className="btn ghost sm" disabled={!idle && !locked} title={locked ? 'Locked — higher plan required' : 'Video call'} aria-label={`Video call ${c.other_name}`} onClick={() => { if (guard('calls')) return; engine.startCall({ conversationId: c.conversation_id, peer: { id: c.other_user_id, name: c.other_name, role: c.other_role }, type: 'video' }); }}><Ic n="video" />{locked && <span className="lock-badge"><Ic n="lock" /></span>}</button></div>}
   </li>)}</ul>;
 }

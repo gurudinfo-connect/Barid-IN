@@ -3,6 +3,7 @@ import { Avatar, Ic } from '../ui';
 import { roleLabel } from '../api';
 import { useCall } from './CallProvider';
 import { startRing } from './ringtone';
+import { useFeatureGuard } from '../subscription';
 
 export const fmtClock = (sec: number) => { const h = Math.floor(sec / 3600), m = Math.floor((sec % 3600) / 60), s = sec % 60; return `${h ? h + ':' + String(m).padStart(2, '0') : m}:${String(s).padStart(2, '0')}`; };
 function useTicker(since?: number) { const [, f] = useState(0); useEffect(() => { if (!since) return; const t = setInterval(() => f(x => x + 1), 1000); return () => clearInterval(t); }, [since]); return since ? Math.max(0, Math.floor((Date.now() - since) / 1000)) : 0; }
@@ -21,13 +22,13 @@ export function CallLayer() {
 }
 
 function Incoming() {
-  const { state: s, engine } = useCall(); const ok = useRef<HTMLButtonElement>(null); useEffect(() => { ok.current?.focus(); }, []);
+  const { state: s, engine } = useCall(); const guard = useFeatureGuard(); const ok = useRef<HTMLButtonElement>(null); useEffect(() => { ok.current?.focus(); }, []);
   return <div className="call-bg" role="alertdialog" aria-modal="true" aria-labelledby="inc-t" aria-live="assertive"><div className="call-card">
     <div className="call-pulse"><Avatar name={s.peer?.name} size="lg" /></div>
     <h3 id="inc-t">{s.peer?.name}</h3><p className="sub">{roleLabel(s.peer?.role)} · Incoming {s.type} call</p>
     {s.notice && <p className="call-note" role="status">{s.notice}</p>}
     <div className="call-actions"><button className="call-btn end" onClick={() => engine.declineIncoming()} aria-label="Decline"><Ic n="phone" className="hang" /><span>Decline</span></button>
-      <button ref={ok} className="call-btn accept" onClick={() => engine.acceptIncoming()} aria-label={`Accept ${s.type} call`}><Ic n={s.type === 'video' ? 'video' : 'phone'} /><span>Accept</span></button></div></div></div>;
+      <button ref={ok} className="call-btn accept" onClick={() => { if (guard('calls')) { engine.declineIncoming(); return; } engine.acceptIncoming(); }} aria-label={`Accept ${s.type} call`}><Ic n={s.type === 'video' ? 'video' : 'phone'} /><span>Accept</span></button></div></div></div>;
 }
 
 function Ended() {

@@ -55,16 +55,6 @@ The suite covers authentication, role permissions, privacy of tickets/internal n
 - **Reassign** to another colleague from the same page — admins/HR any time, and the assigned employee once they have accepted (a reason is required, the admins are told): same ticket ID, the new assignee has to accept, the previous assignee is notified and loses access, and the full trail stays in *Assignments* / *Updates*. Admin / HR assignees need no acceptance.
 - Needs migration `021_ticket_acceptance.sql` (`npm run migrate`; applied automatically by the Docker entrypoint).
 
-## Subscription plan
-`SUBSCRIPTION_PLAN` on the API server decides what is unlocked. Restart the API after changing it (Docker: `docker compose up -d`), then reload the browser.
-
-| Value | Audio / video calls | Bulk Mailing and Email Management |
-|---|---|---|
-| `basic` (default, also when unset) | locked | locked |
-| `premium` | available | available |
-
-Locked buttons stay visible with a lock icon and show “Sorry, subscribe to a higher plan to access this feature.” The server refuses the same actions, so the lock cannot be bypassed from the browser. Docker reads the value from the root `.env`; `npm run dev` reads `backend/.env`. The calling and mail integration tests need the API running with `premium`.
-
 ## Roles
 | | Admin | HR | Employee |
 |---|---|---|---|

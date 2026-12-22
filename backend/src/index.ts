@@ -23,8 +23,7 @@ import meetingsRoutes from './routes/meetings.routes';
 import mailRoutes from './routes/mail.routes';
 import { startMailQueue } from './lib/mailQueue';
 import miscRoutes from './routes/misc.routes';
-import { requestContext, requireAuth } from './lib/auth';
-import { currentPlan, features } from './lib/plan';
+import { requestContext } from './lib/auth';
 import { HttpError } from './lib/http';
 import { startReminders } from './lib/reminders';
 import { attachCalls } from './lib/callSocket';
@@ -59,7 +58,6 @@ app.use((req, res, next) => {
 });
 
 app.get('/api/v1/health', (_req, res) => res.json({ ok: true, service: 'Barid-IN API' }));
-app.get('/api/v1/plan', requireAuth, (_req, res) => res.json({ plan: currentPlan(), features: features() }));
 app.use('/api/v1/auth', authRoutes);
 app.use('/api/v1/users', usersRoutes);
 app.use('/api/v1/tickets', ticketsRoutes);

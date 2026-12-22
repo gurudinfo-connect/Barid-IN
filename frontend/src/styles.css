@@ -442,6 +442,11 @@ html{scrollbar-width:none;-ms-overflow-style:none}html::-webkit-scrollbar,body::
 
 /* Email management and shared 404 page */
 .barid-not-found{max-width:680px;margin:clamp(30px,10vh,110px) auto;padding:clamp(24px,5vw,55px);text-align:center}.barid-not-found img{width:140px;max-width:80%;background:#fff;padding:8px;border-radius:12px}.barid-error-code{font:800 clamp(90px,20vw,170px)/1 var(--display);color:var(--primary);margin:25px 0 12px}.barid-not-found p{color:var(--muted);margin-bottom:24px}.barid-not-found .mail-actions{justify-content:center}.mail-grid{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.3fr);gap:14px}.mail-fields{display:grid;gap:10px}.mail-fields label{display:grid;gap:4px;font-weight:600}.mail-fields input,.mail-fields select,.mail-fields textarea{width:100%;min-width:0}.mail-actions{display:flex;align-items:center;flex-wrap:wrap;gap:8px;margin:12px 0}.mail-person{display:flex;align-items:center;gap:10px;padding:10px 0;border-bottom:1px solid var(--rule);overflow-wrap:anywhere}.mail-person input[type=checkbox]{width:auto;flex:none}.mail-person span{flex:1;min-width:0}.mail-person small{display:block;color:var(--muted)}.mail-person select{width:auto;max-width:45%;margin-left:auto}.mail-recipient-list{max-height:420px;overflow:auto}.mail-preview{margin-top:14px;overflow-wrap:anywhere}.mail-preview-body{white-space:pre-wrap;border:1px solid var(--border);border-top:8px solid var(--navy);padding:20px;margin:15px 0;border-radius:8px}.mail-error{color:var(--red)}.mail-filter{grid-template-columns:repeat(auto-fit,minmax(140px,1fr));margin-bottom:16px}.mail-table{overflow-x:auto}.mail-table table{width:100%;min-width:850px;border-collapse:collapse}.mail-table th,.mail-table td{padding:10px;text-align:left;border-bottom:1px solid var(--border)}@media(max-width:760px){.mail-grid{grid-template-columns:1fr}.mail-person select{max-width:38%}}
-/* features outside the subscription plan: still clickable (shows the upgrade message), marked with a lock */
-.btn.is-locked{position:relative;overflow:visible}.btn.is-locked>.ic:first-child{opacity:.8}
-.lock-badge{position:absolute;top:-6px;right:-6px;display:grid;place-items:center;width:17px;height:17px;border-radius:50%;background:var(--navy);color:#fff;font-size:10px}
+
+/* subscription lock badge: the original icon stays visible, a small lock sits on its corner */
+.call-start,.call-hist .acts .btn{position:relative}
+.lock-badge{position:absolute;top:-6px;right:-6px;width:16px;height:16px;border-radius:50%;background:#f59e0b;color:#fff;display:grid;place-items:center;box-shadow:0 0 0 2px var(--surface,#fff);pointer-events:none}
+.lock-badge .ic{width:9px;height:9px;stroke-width:3}
+
+/* lock marker at the right edge of a locked menu entry (entry still opens its page, which shows the lock message) */
+.dd-lock{margin-left:auto;display:inline-flex;align-items:center;color:var(--muted);opacity:.85}
