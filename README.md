@@ -13,6 +13,18 @@ docker compose up --build   # http://localhost:3100
 ```
 After the first start set `RUN_SEED=false` (and use `SEED_DEMO=false` for a clean production install).
 
+## Payments & free trial
+Every new install gets a **30-day free trial** (all features unlocked). Afterwards the app is paused until **Admin or HR** pays for a plan under **Menu → Payments**: **Basic**, **Mid** or **Advanced**, billed monthly or yearly. The admin gets reminders (bell + e-mail when SMTP is set) 7, 3 and 1 day before the end, then on expiry and weekly until paid. Payments are taken by **Razorpay** (UPI, credit and debit cards, net banking; Apple Pay where enabled, see below).
+
+1. Create a Razorpay account, then **Account & Settings → API keys** and generate a key pair. Start with the *test* keys.
+2. Set on the backend: `RAZORPAY_KEY_ID`, `RAZORPAY_KEY_SECRET`, `RAZORPAY_WEBHOOK_SECRET` (see `.env`). Keep them out of git.
+3. Razorpay Dashboard → **Webhooks → Add**: URL `https://<your-backend>/api/v1/billing/webhook`, a secret of your choice (= `RAZORPAY_WEBHOOK_SECRET`), events `payment.captured` and `order.paid`. The webhook activates a plan even if the buyer closes the tab right after paying.
+4. Prices: the defaults are placeholders. Set `PRICE_BASIC_MONTHLY`, `PRICE_MID_MONTHLY`, `PRICE_ADVANCED_MONTHLY` (rupees; yearly defaults to 12x, override with `PRICE_*_YEARLY`). No rebuild is needed, only a restart.
+5. What each plan unlocks is `FEATURES` in `frontend/src/subscription.ts` (Mid: calls + Favorites; Advanced: + bulk mailing and email management).
+6. **Apple Pay** is not code: Razorpay offers it only for international payments and only after you enable it in the Dashboard (Account & Settings → International payments → Apple Pay), including its domain-verification step. It then appears automatically in the payment window on eligible Apple devices.
+
+Payments are one-time per period (no auto-debit), so the owner renews before the end date. The trial / plan state is stored in the `subscriptions` table; payments in `billing_payments`.
+
 ## Local development
 ```bash
 # 1. database (the compose Postgres: db/user barid_in_tickets, localhost:5433)

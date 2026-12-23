@@ -4,8 +4,9 @@ import React, { useEffect, useRef, useState } from 'react';
 import { Link, NavLink, Outlet, useLocation, useNavigate, useSearchParams } from 'react-router-dom';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { api, ago, baseFor, clearSession, getUser, Role, roleLabel, roleOf } from './api';
-import { Avatar, Ic, useDebounced } from './ui';
-import { isLocked } from './subscription';
+import { Avatar, Ic, Skeleton, useDebounced } from './ui';
+import { isLocked, usePlanVersion } from './subscription';
+import { BillingBanner, Paywall, useBilling } from './billing';
 import MeetingAlerts from './pages/schedule/MeetingAlerts';
 
 type Child = { lock?: boolean; label: string; to?: string; icon?: string; badge?: number; heading?: boolean; hint?: boolean; divider?: boolean };
@@ -85,7 +86,7 @@ function Notifications({ base }: { base: string }) {
   const [open, setOpen] = useState(false); const nav = useNavigate(); const qc = useQueryClient(); const box = useRef<HTMLDivElement>(null);
   const q = useQuery({ queryKey: ['notifs'], queryFn: () => api('/notifications?pageSize=8'), refetchInterval: 20000 });
   useEffect(() => { const h = (e: MouseEvent) => { if (!box.current?.contains(e.target as Node)) setOpen(false); }; document.addEventListener('mousedown', h); return () => document.removeEventListener('mousedown', h); }, []);
-  const target = (n: any) => n.entity_type === 'call' ? `${base}/chat?tab=calls` : n.entity_type === 'ticket' ? `${base}/tickets/${n.entity_id}` : n.entity_type === 'project' ? `${base}/projects/${n.entity_id}` : n.entity_type === 'task' ? `${base}/todos` : n.entity_type === 'employee_request' ? `${base}/todos?tab=requests` : `${base}/notifications`;
+  const target = (n: any) => n.entity_type === 'billing' ? `${base}/billing` : n.entity_type === 'call' ? `${base}/chat?tab=calls` : n.entity_type === 'ticket' ? `${base}/tickets/${n.entity_id}` : n.entity_type === 'project' ? `${base}/projects/${n.entity_id}` : n.entity_type === 'task' ? `${base}/todos` : n.entity_type === 'employee_request' ? `${base}/todos?tab=requests` : `${base}/notifications`;
   const click = async (n: any) => { setOpen(false); if (!n.is_read) { await api(`/notifications/${n.id}/read`, { method: 'POST' }).catch(() => {}); qc.invalidateQueries({ queryKey: ['notifs'] }); } nav(target(n)); };
   const unread = q.data?.unread || 0;
   return <div className="nav-item" ref={box}><button className="tool" aria-label={`Notifications${unread ? `, ${unread} unread` : ''}`} aria-expanded={open} onClick={() => setOpen(o => !o)}><Ic n="bell" />{unread > 0 && <span className="dot">{unread > 99 ? '99+' : unread}</span>}</button>
@@ -105,9 +106,11 @@ export default function Shell() {
      const r = document.documentElement.style; r.setProperty('--primary', b.primary_color); r.setProperty('--primary-h', b.primary_color); if (b.accent_color) r.setProperty('--amber', b.accent_color); } }, [settings.data]);
   const navq = useQuery({ queryKey: ['ticket-nav'], queryFn: () => api('/tickets/nav'), refetchInterval: 30000 });
   const meet = useQuery({ queryKey: ['meet', 'summary'], queryFn: () => api('/meetings/summary'), refetchInterval: 30000 });   // today's count + alerts that are due now
-  const mailCap=useMailCapability();
+  const mailCap=useMailCapability(); usePlanVersion(); const bill = useBilling();
   const { left, more } = menu(role, { ...(navq.data || {}), meetings_today: meet.data?.today }); const chat = useQuery({ queryKey: ['chat-unread'], queryFn: () => api('/chat/unread'), refetchInterval: 8000 });
   if(mailCap.data?.allowed) more.push({label:'Bulk Mailing',icon:'inbox',to:`${base}/bulk-mailing`,locked:isLocked('bulk_mailing')},{label:'Email Management',icon:'activity',to:`${base}/email-management`,locked:isLocked('email_management')});
+  if (role !== 'employee') more.push({ label: 'Payments', icon: 'card', to: `${base}/billing` });   // Admin and HR only
+  const blocked = bill.data?.state === 'expired' && !/\/(billing|profile)\/?$/.test(loc.pathname);   // trial / plan over and unpaid: only Payments + Profile stay usable
   useEffect(() => { setOpen(false); setPm(false); setMm(false); window.scrollTo(0, 0); }, [loc.pathname, loc.search]);
   useEffect(() => { const h = (e: MouseEvent) => { if (!pbox.current?.contains(e.target as Node)) setPm(false); if (!mbox.current?.contains(e.target as Node)) setMm(false); }; document.addEventListener('mousedown', h); return () => document.removeEventListener('mousedown', h); }, []);
   useEffect(() => { if (user?.theme && !localStorage.getItem('barid_in_theme')) { setTheme(user.theme, false); setT(user.theme); } }, []);   // eslint-disable-line
@@ -145,6 +148,7 @@ export default function Shell() {
       </div>
     </header>
     <MeetingAlerts alerts={meet.data?.alerts} />
-    <main id="main" className="page"><Outlet /></main>
+    <BillingBanner s={bill.data} base={base} />
+    <main id="main" className="page">{bill.isLoading ? <Skeleton rows={4} /> : blocked ? <Paywall s={bill.data!} base={base} /> : <Outlet />}</main>
   </></CallProvider>;
 }

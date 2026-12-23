@@ -21,6 +21,7 @@ import callsRoutes from './routes/calls.routes';
 import knowledgeRoutes from './routes/knowledge.routes';
 import meetingsRoutes from './routes/meetings.routes';
 import mailRoutes from './routes/mail.routes';
+import billingRoutes from './routes/billing.routes';
 import { startMailQueue } from './lib/mailQueue';
 import miscRoutes from './routes/misc.routes';
 import { requestContext } from './lib/auth';
@@ -43,7 +44,8 @@ app.use(cors({
   origin: allowedOrigins,
   credentials: true,
 }));
-app.use(express.json({ limit: '1mb' }));
+// The Razorpay webhook signature is computed over the exact raw bytes, so keep them for that one route.
+app.use(express.json({ limit: '1mb', verify: (req: any, _res, buf) => { if (req.originalUrl?.startsWith('/api/v1/billing/webhook')) req.rawBody = buf; } }));
 app.use(morgan('tiny'));
 app.set('trust proxy', 1);
 app.use(requestContext);
@@ -72,6 +74,7 @@ app.use('/api/v1/calls', callsRoutes);
 app.use('/api/v1/knowledge', knowledgeRoutes);
 app.use('/api/v1/meetings', meetingsRoutes);
 app.use('/api/v1/mail', mailRoutes);
+app.use('/api/v1/billing', billingRoutes);
 app.use('/api/v1', miscRoutes);   // /notifications /audit-logs /search
 app.use((_req, res) => res.status(404).json({ success: false, statusCode: 404, message: '404 - page not found ERROR', error: '404 - page not found ERROR' }));
 

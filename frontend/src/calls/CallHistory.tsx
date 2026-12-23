@@ -4,7 +4,7 @@ import { ago, api, qs, roleLabel } from '../api';
 import { Avatar, Empty, Ic, Skeleton } from '../ui';
 import { useCall } from './CallProvider';
 import { fmtClock } from './CallUI';
-import { isLocked, useFeatureGuard } from '../subscription';
+import { isLocked, useFeatureGuard, usePlanVersion } from '../subscription';
 
 export const callLabel = (c: any) => {
   const out = c.direction === 'outgoing';
@@ -18,7 +18,7 @@ const bad = (c: any) => c.status === 'failed' || (c.direction === 'incoming' && 
 
 /** My finished calls (optionally just with one colleague). Each row can start a new call back. */
 export function CallHistory({ withUser, compact }: { withUser?: string; compact?: boolean }) {
-  const { state, engine } = useCall(); const guard = useFeatureGuard(); const locked = isLocked('calls'); const q = useQuery({ queryKey: ['call-history', withUser || ''], queryFn: () => api(`/calls/history${qs({ with: withUser })}`), refetchInterval: 15000 });
+  const { state, engine } = useCall(); const guard = useFeatureGuard(); usePlanVersion(); const locked = isLocked('calls'); const q = useQuery({ queryKey: ['call-history', withUser || ''], queryFn: () => api(`/calls/history${qs({ with: withUser })}`), refetchInterval: 15000 });
   const idle = state.phase === 'idle' || state.phase === 'ended';
   if (q.isLoading) return <div style={{ padding: 14 }}><Skeleton rows={3} /></div>;
   const rows: any[] = q.data?.data || [];

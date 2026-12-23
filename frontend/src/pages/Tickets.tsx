@@ -5,7 +5,7 @@ import { api, qs, ago, label, roleOf, baseFor, PRIORITIES, STATUS_ORDER } from '
 import { Badge, Empty, ErrorBox, Ic, Modal, PageHead, Pager, Pri, Skeleton, useDebounced, useToast, Avatar } from '../ui';
 import { AcceptBadge } from './TicketDetail';
 import LockedFeature from '../LockedFeature';
-import { isLocked } from '../subscription';
+import { isLocked, usePlanVersion } from '../subscription';
 import { InvolvementChips, NewTicketPage, PRI_COLORS, SlaChip, STATUS_COLORS, StarButton, useAssignable, useCategories } from '../components';
 
 const TITLES: Record<string, string> = { open: 'Open tickets', unassigned: 'Unassigned tickets', assigned: 'Assigned tickets', escalated: 'Escalated tickets', breached: 'SLA-breached tickets', overdue: 'Overdue tickets', mine: 'Assigned to me', requested: 'Raised by me', favorites: 'Starred tickets', watching: 'Tickets I am watching', involved: 'Tickets I am involved in', commented: 'Tickets I commented on', escalated_me: 'Escalated to me', awaiting_acceptance: 'Awaiting acceptance', accepted: 'Accepted by employee', declined: 'Declined tickets' };
@@ -13,7 +13,7 @@ const TYPE_NAMES: Record<string, string> = { incident: 'incidents', service_requ
 
 /** Locks the Favorites ▾ pages (Starred tickets / Tickets I am watching) by plan; everything else passes straight through. */
 export default function Tickets() {
-  const [q] = useSearchParams(); const view = q.get('view'); const type = q.get('type');
+  usePlanVersion(); const [q] = useSearchParams(); const view = q.get('view'); const type = q.get('type');
   if (view === 'favorites' && isLocked('starred_tickets')) return <LockedFeature feature="starred_tickets"><TicketsList /></LockedFeature>;
   if (view === 'watching' && !type && isLocked('watched_tickets')) return <LockedFeature feature="watched_tickets"><TicketsList /></LockedFeature>;
   return <TicketsList />;

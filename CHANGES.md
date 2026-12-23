@@ -61,6 +61,14 @@ Dependencies removed: `pdfkit`, `qrcode` (+ types). Frontend: every invoice / qu
 - Removed the unused `hawmess-*.png` logo files.
 - Intentionally unchanged: old migrations `002/003/013/024` (they are history and migration 024 must still match the old name), earlier entries in this file, and the two deployed Render URLs `hawmess-api.onrender.com` / `hawmess-frontend.onrender.com` (rename those services on Render first, then update `frontend/src/api.ts` and `backend/src/index.ts`).
 
+## Subscription plans, free trial and payments
+- **Free trial + paywall**: 30 days from install (`TRIAL_DAYS`), all features unlocked (`TRIAL_PLAN`). When it ends (or a paid period lapses) the app shows a pay-to-continue screen; Payments and Profile stay reachable. Frontend enforcement, in line with the earlier lock work.
+- **3 plans** Basic / Mid / Advanced (monthly or yearly), prices from `backend/src/lib/plans.ts` / `PRICE_*` env (defaults are placeholders). Plan -> feature map in `frontend/src/subscription.ts`.
+- **Payments page** (Menu → Payments, Admin and HR only): plan toggle, billing-period toggle, preferred-method tiles (UPI, credit, debit, net banking, Apple Pay), Razorpay checkout, payment history.
+- **Backend**: migration `029_billing.sql` (`subscriptions`, `billing_payments`, `billing_reminders`); `routes/billing.routes.ts` (`/billing/plans|status|checkout|verify|payments|webhook`); `lib/razorpay.ts` (no SDK; HMAC signature checks, gateway confirmation, capture); `lib/billing.ts`; `lib/billingReminders.ts` (hourly, deduped; 7/3/1 days, expiry, weekly). The price always comes from the server, a payment is only accepted after the signature AND Razorpay both confirm the exact order and amount, and activation is idempotent (checkout callback + webhook).
+- **Frontend**: `billing.tsx` (status hook, trial banner for Admin/HR, paywall), `pages/Billing.tsx`, plan strip on the login page, `LockedFeature` unchanged. Feature locks now follow the server-side plan instead of an environment variable.
+- Tests: `backend/tests/billing.test.ts` (unit, no database).
+
 ## Schedule calendar (ported from the Barid-IN HR tool)
 Meetings, per-person saved schedule, accept/decline, clash warnings and alerts, available to admin, HR and employees.
 - `backend/migrations/026_meetings.sql` — `meetings` and `meeting_attendees` tables (additive, idempotent; also self-applied on first use).

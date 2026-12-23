@@ -7,7 +7,7 @@ import { useLookup } from '../components';
 import { useCall } from '../calls/CallProvider';
 import { CallHistory } from '../calls/CallHistory';
 import { presenceLabel, usePresence } from '../calls/realtime';
-import { isLocked, useFeatureGuard } from '../subscription';
+import { isLocked, useFeatureGuard, usePlanVersion } from '../subscription';
 
 const fmtTime = (d: string) => new Date(d).toLocaleTimeString('en-GB', { hour: '2-digit', minute: '2-digit' });
 const dayLabel = (d: string) => { const x = new Date(d); const t = new Date(); return x.toDateString() === t.toDateString() ? 'Today' : x.toLocaleDateString('en-GB', { day: '2-digit', month: 'short', year: 'numeric' }); };
@@ -56,7 +56,7 @@ function DirectStatus({ conv }: { conv: any }) {
 }
 /** Audio / video call buttons + the "more" menu in a direct-message header. Calls are placed over the existing direct conversation. */
 function CallButtons({ conv }: { conv: any }) {
-  const { state, engine } = useCall(); const guard = useFeatureGuard(); const locked = isLocked('calls'); const [menu, setMenu] = useState(false); const [hist, setHist] = useState(false); const box = useRef<HTMLDivElement>(null);
+  const { state, engine } = useCall(); const guard = useFeatureGuard(); usePlanVersion(); const locked = isLocked('calls'); const [menu, setMenu] = useState(false); const [hist, setHist] = useState(false); const box = useRef<HTMLDivElement>(null);
   const free = state.phase === 'idle' || state.phase === 'ended';
   useEffect(() => { const h = (e: MouseEvent) => { if (!box.current?.contains(e.target as Node)) setMenu(false); }; document.addEventListener('mousedown', h); return () => document.removeEventListener('mousedown', h); }, []);
   const peer = { id: conv.other_user_id, name: conv.title, role: conv.other_role };
