@@ -23,8 +23,8 @@ import BusinessApps from './pages/BusinessApps';
 import ServiceCatalogue from './pages/ServiceCatalogue';
 import EmployeeCentre from './pages/EmployeeCentre';
 import Schedule from './pages/schedule/Schedule';
+import Billing from './pages/Billing';
 import Knowledge, { KnowledgeArticle, KnowledgeEditor } from './pages/Knowledge';
-import Subscription from './pages/Subscription';
 
 /** The server enforces every permission; this guard only keeps people on screens that make sense for their role. */
 function RoleGate({ role, children }: { role: Role; children: React.ReactNode }) {
@@ -59,8 +59,8 @@ const RoleRoutes = ({ role }: { role: Role }) => (
     {role !== 'employee' && <Route path="people" element={<People />} />}
     {role !== 'employee' && <Route path="people/:id" element={<People />} />}
     {role !== 'employee' && <Route path="activity-log" element={<ActivityLog />} />}
+    {role !== 'employee' && <Route path="billing" element={<Billing />} />}
     {role === 'admin' && <Route path="configuration" element={<Configuration />} />}
-    {role === 'admin' && <Route path="subscription" element={<Subscription />} />}
     <Route path="bulk-mailing" element={<Mail />} />
     <Route path="email-management" element={<Mail dashboard />} />
     <Route path="*" element={<NotFound />} />

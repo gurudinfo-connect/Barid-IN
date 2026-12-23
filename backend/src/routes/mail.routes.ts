@@ -5,11 +5,10 @@ import { requireAuth, requireRole, logAudit } from '../lib/auth';
 import { bad, forbidden, notFound, parse, pageParams } from '../lib/http';
 import { query, withTransaction } from '../db/pool';
 import { branded, directorySQL, richHtml, validEmail } from '../lib/mailQueue';
-import { hasFeature, UPGRADE_MESSAGE } from '../lib/plan';
 const router=Router();
 const canMail=(u:any)=>u.role==='admin'||u.permissions?.includes('mail.send');
 router.get('/capability',requireAuth,(req,res)=>res.json({allowed:canMail(req.user!)}));
-const mailAccess:import('express').RequestHandler=(req,_res,next)=>{if(!canMail(req.user!))throw forbidden('Bulk mailing permission required');if(!hasFeature('bulk_mail'))throw forbidden(UPGRADE_MESSAGE);next();};
+const mailAccess:import('express').RequestHandler=(req,_res,next)=>{if(!canMail(req.user!))throw forbidden('Bulk mailing permission required');next();};
 router.get('/recipients',requireAuth,mailAccess,async(req,res)=>{
  const people=await query<any>(directorySQL+' ORDER BY u.name',[req.user!.company_id]);
  res.json({data:people.filter(p=>validEmail(p.email)).map(({permissions,notif_prefs,...p})=>p)});

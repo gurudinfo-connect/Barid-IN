@@ -11,8 +11,6 @@ export const roleLabel = (r?: string) => (r === 'hr' ? 'HR' : (r || '').replace(
 
 async function handle(res: Response, path: string) {
   if (res.status === 401 && !path.startsWith('/auth/')) { clearSession(); location.href = '/login'; }
-  // trial or plan ended: administrators go straight to the payment screen; everyone else sees the message
-  if (res.status === 402 && roleOf() === 'admin' && !location.pathname.endsWith('/subscription')) { location.href = '/admin/subscription'; }
   if (!res.ok) { const data = await res.json().catch(() => ({})); const e: any = new Error(typeof data.error === 'string' ? data.error : 'Request failed'); e.status = res.status; throw e; }
   return res;
 }

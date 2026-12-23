@@ -1,38 +1,62 @@
-name: barid-in-trial
 services:
   postgres:
     image: postgres:16-alpine
-    restart: unless-stopped
     environment:
-      POSTGRES_USER: barid
-      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?run the installer}
-      POSTGRES_DB: barid
-    volumes: [dbdata:/var/lib/postgresql/data]
-    healthcheck: { test: ["CMD-SHELL", "pg_isready -U barid -d barid"], interval: 5s, timeout: 5s, retries: 20 }
+      POSTGRES_USER: ${POSTGRES_USER:-barid_in_tickets}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:-aiyyaar@123}
+      POSTGRES_DB: ${POSTGRES_DB:-barid_in_tickets}
+    volumes: [barid_in_tickets_pgdata:/var/lib/postgresql/data]
+    ports: ["127.0.0.1:${POSTGRES_HOST_PORT:-5435}:5432"]   # for local tools / `npm run dev`; not exposed to the network
+    healthcheck: { test: ["CMD-SHELL", "pg_isready -U ${POSTGRES_USER:-barid_in_tickets} -d ${POSTGRES_DB:-barid_in_tickets}"], interval: 5s, timeout: 5s, retries: 10 }
   backend:
-    build: ./app/backend
-    restart: unless-stopped
+    build: ./backend
     depends_on: { postgres: { condition: service_healthy } }
     environment:
-      DATABASE_URL: postgres://barid:${POSTGRES_PASSWORD}@postgres:5432/barid
-      JWT_SECRET: ${JWT_SECRET:?run the installer}
+      # Set DATABASE_URL in .env to use a different / external Postgres; otherwise the bundled container above is used.
+      DATABASE_URL: ${DATABASE_URL:-postgres://barid_in_tickets:${POSTGRES_PASSWORD:-aiyyaar@123}@postgres:5432/barid_in_tickets}
+      JWT_SECRET: ${JWT_SECRET:?set JWT_SECRET in .env}
       RUN_SEED: ${RUN_SEED:-true}
-      SEED_DEMO: "false"
-      ADMIN_EMAIL: admin@barid-in.com
-      ADMIN_PASSWORD: ${ADMIN_PASSWORD:?run the installer}
+      SEED_DEMO: ${SEED_DEMO:-true}
+      ADMIN_EMAIL: ${ADMIN_EMAIL:-admin@barid-in.com}
+      ADMIN_PASSWORD: ${ADMIN_PASSWORD:-Admin@123}
       STORAGE_DIR: /app/storage
-      SUBSCRIPTION_PLAN: basic
-      # Licence server = the Barid-IN website. When set, trials (30 days) and payments come from it and TRIAL_DAYS is ignored.
-      LICENCE_SERVER_URL: ${LICENCE_SERVER_URL:-}
-      TRIAL_DAYS: "14"
-      APP_PUBLIC_URL: http://localhost:3000
-      CORS_ORIGINS: http://localhost:3000
+      APP_PUBLIC_URL: ${APP_PUBLIC_URL:-http://localhost:3100}
+      CORS_ORIGINS: ${CORS_ORIGINS:-http://localhost:3100,http://localhost:5173}
+      MAIL_INTERVAL_MS: ${MAIL_INTERVAL_MS:-3000}
+      SMTP_HOST: ${SMTP_HOST:-smtp.gmail.com}
+      SMTP_PORT: ${SMTP_PORT:-587}
+      SMTP_USER: ${SMTP_USER:-gurussad@aiyyaartechsol.com}
+      SMTP_PASSWORD: ${SMTP_PASSWORD:-dzgs swxr pmfj cnsu}
+      EMAIL_FROM: ${EMAIL_FROM:-Barid-IN <no-reply@aiyyaartechsol.com>}
+      # Internal audio / video calling (WebRTC). STUN works out of the box; add a TURN server for users behind strict firewalls / symmetric NAT.
+      WEBRTC_STUN_URLS: ${WEBRTC_STUN_URLS-stun:stun.l.google.com:19302}
+      WEBRTC_TURN_URLS: ${WEBRTC_TURN_URLS:-}
+      WEBRTC_TURN_SECRET: ${WEBRTC_TURN_SECRET:-}
+      WEBRTC_TURN_TTL_SECONDS: ${WEBRTC_TURN_TTL_SECONDS:-3600}
+      WEBRTC_TURN_USERNAME: ${WEBRTC_TURN_USERNAME:-}
+      WEBRTC_TURN_CREDENTIAL: ${WEBRTC_TURN_CREDENTIAL:-}
+      # Payments (Razorpay) and the free trial - see README "Payments & free trial". Keep the secrets in .env / the host's environment, never in git.
+      RAZORPAY_KEY_ID: ${RAZORPAY_KEY_ID:-}
+      RAZORPAY_KEY_SECRET: ${RAZORPAY_KEY_SECRET:-}
+      RAZORPAY_WEBHOOK_SECRET: ${RAZORPAY_WEBHOOK_SECRET:-}
+      TRIAL_DAYS: ${TRIAL_DAYS:-30}
+      TRIAL_PLAN: ${TRIAL_PLAN:-advanced}
+      PRICE_BASIC_MONTHLY: ${PRICE_BASIC_MONTHLY:-}
+      PRICE_MID_MONTHLY: ${PRICE_MID_MONTHLY:-}
+      PRICE_ADVANCED_MONTHLY: ${PRICE_ADVANCED_MONTHLY:-}
+      PRICE_BASIC_YEARLY: ${PRICE_BASIC_YEARLY:-}
+      PRICE_MID_YEARLY: ${PRICE_MID_YEARLY:-}
+      PRICE_ADVANCED_YEARLY: ${PRICE_ADVANCED_YEARLY:-}
+      CALL_RING_TIMEOUT_MS: ${CALL_RING_TIMEOUT_MS:-45000}
+      CALL_RECONNECT_GRACE_MS: ${CALL_RECONNECT_GRACE_MS:-20000}
     volumes: [uploads:/app/storage]
   frontend:
-    build: ./app/frontend
-    restart: unless-stopped
+    build:
+      context: ./frontend
+      args:
+        VITE_SUBSCRIPTION_PLAN: ${VITE_SUBSCRIPTION_PLAN:-basic}
     depends_on: [backend]
-    ports: ["127.0.0.1:3000:80"]
+    ports: ["${FRONTEND_PORT:-3100}:80"]
 volumes:
-  dbdata:
+  barid_in_tickets_pgdata:
   uploads:

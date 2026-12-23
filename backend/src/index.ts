@@ -21,16 +21,13 @@ import callsRoutes from './routes/calls.routes';
 import knowledgeRoutes from './routes/knowledge.routes';
 import meetingsRoutes from './routes/meetings.routes';
 import mailRoutes from './routes/mail.routes';
+import billingRoutes from './routes/billing.routes';
 import { startMailQueue } from './lib/mailQueue';
 import miscRoutes from './routes/misc.routes';
-import { requestContext, requireAuth } from './lib/auth';
-import { currentPlan, features, planLabel } from './lib/plan';
-import { snapshot, loadSubscriptionCache, startSubscriptionChecks } from './lib/subscription';
-import billingRoutes from './routes/billing.routes';
+import { requestContext } from './lib/auth';
 import { HttpError } from './lib/http';
 import { startReminders } from './lib/reminders';
 import { attachCalls } from './lib/callSocket';
-import { trialGate } from './lib/trial';
 
 if (process.env.NODE_ENV === 'production' && (!process.env.JWT_SECRET || process.env.JWT_SECRET.length < 32)) {
   console.error('Refusing to start: set JWT_SECRET to a random string of at least 32 characters.'); process.exit(1);
@@ -39,6 +36,7 @@ if (process.env.NODE_ENV === 'production' && (!process.env.JWT_SECRET || process
 const app = express();
 app.use(helmet());
 const allowedOrigins = [
+  "https://hawmess-frontend.onrender.com",
   ...((process.env.CORS_ORIGINS || "http://localhost:5173,http://localhost:3100").split(",").map(s=>s.trim()).filter(Boolean)),
 ];
 
@@ -46,11 +44,11 @@ app.use(cors({
   origin: allowedOrigins,
   credentials: true,
 }));
-app.use(express.json({ limit: '1mb' }));
+// The Razorpay webhook signature is computed over the exact raw bytes, so keep them for that one route.
+app.use(express.json({ limit: '1mb', verify: (req: any, _res, buf) => { if (req.originalUrl?.startsWith('/api/v1/billing/webhook')) req.rawBody = buf; } }));
 app.use(morgan('tiny'));
 app.set('trust proxy', 1);
 app.use(requestContext);
-app.use(trialGate);
 
 // Basic per-IP rate limit (in-memory — use a shared store if you run several API instances)
 const hits = new Map<string, { count: number; reset: number }>();
@@ -62,8 +60,6 @@ app.use((req, res, next) => {
 });
 
 app.get('/api/v1/health', (_req, res) => res.json({ ok: true, service: 'Barid-IN API' }));
-app.get('/api/v1/plan', requireAuth, (_req, res) => res.json({ plan: currentPlan(), planId: planLabel(), features: features(), subscription: snapshot() }));
-app.use('/api/v1/billing', billingRoutes);
 app.use('/api/v1/auth', authRoutes);
 app.use('/api/v1/users', usersRoutes);
 app.use('/api/v1/tickets', ticketsRoutes);
@@ -78,6 +74,7 @@ app.use('/api/v1/calls', callsRoutes);
 app.use('/api/v1/knowledge', knowledgeRoutes);
 app.use('/api/v1/meetings', meetingsRoutes);
 app.use('/api/v1/mail', mailRoutes);
+app.use('/api/v1/billing', billingRoutes);
 app.use('/api/v1', miscRoutes);   // /notifications /audit-logs /search
 app.use((_req, res) => res.status(404).json({ success: false, statusCode: 404, message: '404 - page not found ERROR', error: '404 - page not found ERROR' }));
 
@@ -93,11 +90,7 @@ app.use((err: any, _req: express.Request, res: express.Response, _next: express.
 const port = Number(process.env.PORT || 4000);
 const server = http.createServer(app);
 const calls = attachCalls(server, allowedOrigins);   // Socket.IO signalling for internal audio / video calls (same JWT auth, path /api/v1/realtime)
-server.listen(port, () => {
-  console.log(`Barid-IN API listening on port ${port}`);
-  loadSubscriptionCache().then(() => startSubscriptionChecks(60)).catch(e => console.error('subscription start failed', e));
-  startReminders(); startMailQueue();
-});
+server.listen(port, () => { console.log(`Barid-IN API listening on port ${port}`); startReminders(); startMailQueue(); });
 
 // Graceful shutdown: close open calls (so call history is accurate) before the process exits.
 let stopping = false;
