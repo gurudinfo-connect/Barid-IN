@@ -11,7 +11,7 @@ const DAY = 86_400_000; const now = new Date('2026-12-23T10:00:00Z');
 const row = (o: Partial<SubRow>): SubRow => ({ company_id: 'c', status: 'trial', plan: null, billing_cycle: null, trial_started_at: now, trial_ends_at: new Date(+now + 30 * DAY), current_period_end: null, ...o });
 
 test('trial: running, then expired (never stored, always derived)', () => {
-  const a = describeSubscription(row({}), now); assert.equal(a.state, 'trial'); assert.equal(a.daysLeft, 30); assert.equal(a.effectivePlan, 'advanced');
+  const a = describeSubscription(row({}), now); assert.equal(a.state, 'trial'); assert.equal(a.daysLeft, 30); assert.equal(a.effectivePlan, 'basic');
   const b = describeSubscription(row({ trial_ends_at: new Date(+now - 1000) }), now); assert.equal(b.state, 'expired'); assert.equal(b.effectivePlan, null); assert.equal(b.wasPaid, false);
 });
 test('paid plan: active until current_period_end, then expired; the paid plan drives feature locks', () => {

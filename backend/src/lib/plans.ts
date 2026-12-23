@@ -17,8 +17,8 @@ const DEFAULT_MONTHLY_RUPEES: Record<PlanId, number> = { basic: 999, mid: 2499, 
 const rupeesToPaise = (v: string | undefined, fallback: number) => { const n = Number(v); return v !== undefined && v !== '' && Number.isFinite(n) && n >= 0 ? Math.round(n * 100) : fallback; };
 
 export const TRIAL_DAYS = () => { const n = parseInt(process.env.TRIAL_DAYS || '30', 10); return Number.isFinite(n) && n > 0 ? n : 30; };
-/** Features available during the free trial: 'advanced' = everything. Set TRIAL_PLAN=basic to let the trial show the locks. */
-export const TRIAL_PLAN = (): PlanId => (PLAN_IDS.includes(process.env.TRIAL_PLAN as PlanId) ? (process.env.TRIAL_PLAN as PlanId) : 'advanced');
+/** Features available during the free trial. Default 'basic' so the locks show during the trial. Set TRIAL_PLAN=advanced to give trial users everything. */
+export const TRIAL_PLAN = (): PlanId => (PLAN_IDS.includes(process.env.TRIAL_PLAN as PlanId) ? (process.env.TRIAL_PLAN as PlanId) : 'basic');
 
 export function planCatalog() {
   const meta: Record<PlanId, { name: string; tagline: string }> = {

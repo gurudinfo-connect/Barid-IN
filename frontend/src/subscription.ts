@@ -23,7 +23,7 @@ export const FEATURES: Record<FeatureKey, { label: string; min: Plan }> = {
   email_management: { label: 'Email management', min: 'advanced' },
 };
 
-export const LOCK_MESSAGE = 'Sorry, subscribe to a higher plan to access this feature.';
+export const LOCK_MESSAGE = 'Sorry, upgrade to a higher plan to access this feature.';
 
 // ---- plan state, shared by the whole app (set by useBilling() once the server has answered) ----
 let serverPlan: Plan | null | undefined;      // undefined = not loaded yet · null = trial/plan expired (nothing unlocked)
