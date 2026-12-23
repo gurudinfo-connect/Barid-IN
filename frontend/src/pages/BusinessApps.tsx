@@ -22,6 +22,7 @@ export default function BusinessApps() {
     { title: 'Service catalogue', desc: 'Browse and request services', to: `${b}/service-catalogue`, icon: 'building' },
     { title: 'Activity log', desc: 'Audit trail of changes', to: `${b}/activity-log`, icon: 'activity', show: staff },
     { title: 'Configuration', desc: 'Categories, teams, SLA and branding', to: `${b}/configuration`, icon: 'settings', show: role === 'admin' },
+    { title: 'Subscription & payments', desc: 'Your trial, plan and how to pay', to: `${b}/subscription`, icon: 'lock', show: role === 'admin' },
   ];
   return <>
     <PageHead crumbs={[{ label: 'Self service' }, { label: 'Business applications' }]} title="Business applications" sub="Every application you can use, in one place" />

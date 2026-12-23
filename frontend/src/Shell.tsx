@@ -4,13 +4,12 @@ import React, { useEffect, useRef, useState } from 'react';
 import { Link, NavLink, Outlet, useLocation, useNavigate, useSearchParams } from 'react-router-dom';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { api, ago, baseFor, clearSession, getUser, Role, roleLabel, roleOf } from './api';
-import { Avatar, Ic, Skeleton, useDebounced } from './ui';
-import { isLocked, usePlanVersion } from './subscription';
-import { BillingBanner, Paywall, useBilling } from './billing';
+import { Avatar, Ic, useDebounced } from './ui';
+import { usePlan } from './plan';
 import MeetingAlerts from './pages/schedule/MeetingAlerts';
 
-type Child = { lock?: boolean; label: string; to?: string; icon?: string; badge?: number; heading?: boolean; hint?: boolean; divider?: boolean };
-type Item = { locked?: boolean; label: string; to?: string; icon?: string; badge?: number; children?: Child[]; active?: (path: string, sp: URLSearchParams) => boolean };
+type Child = { label: string; to?: string; icon?: string; badge?: number; heading?: boolean; hint?: boolean; divider?: boolean };   // Item.locked = not in the current subscription plan
+type Item = { label: string; to?: string; icon?: string; badge?: number; locked?: boolean; children?: Child[]; active?: (path: string, sp: URLSearchParams) => boolean };
 const clip = (x: string, n = 38) => (x.length > n ? `${x.slice(0, n - 1)}…` : x);
 
 /** Top row: Dashboard · Visual task boards · Incidents ▾ · Favorites ▾ · Workspace.  Everything else lives in the "more" (hamburger) menu. */
@@ -32,7 +31,7 @@ function menu(role: Role, nv: any = {}): { left: Item[]; more: Item[] } {
 
   const starred: Child[] = (nv.favorite_tickets || []).map((x: any) => ({ label: `${x.ticket_no} · ${clip(x.subject)}`, to: `${b}/tickets/${x.id}`, icon: 'ticket' }));
   const favorites: Item = { label: 'Favorites', icon: 'star', active: (p, sp) => onTickets(p) && ['favorites', 'watching'].includes(sp.get('view') || ''),
-    children: [{ label: 'Starred tickets', to: t('?view=favorites'), icon: 'star', badge: nv.favorites, lock: isLocked('starred_tickets') }, { label: 'Tickets I am watching', to: t('?view=watching'), icon: 'eye', badge: nv.watching, lock: isLocked('watched_tickets') },
+    children: [{ label: 'Starred tickets', to: t('?view=favorites'), icon: 'star', badge: nv.favorites }, { label: 'Tickets I am watching', to: t('?view=watching'), icon: 'eye', badge: nv.watching },
       { label: 'Quick access', heading: true }, ...(starred.length ? starred : [{ label: 'Star a ticket (☆) to pin it here.', hint: true }])] };
 
   const workspace: Item = { label: 'Workspace', icon: 'folder', to: `${b}/workspace`, badge: nv.ws_open };   // every ticket I am involved in
@@ -58,6 +57,7 @@ function menu(role: Role, nv: any = {}): { left: Item[]; more: Item[] } {
     { label: 'Schedule calendar', to: `${b}/schedule`, icon: 'calendar', badge: nv.meetings_today }, { label: 'My saved schedule & alerts', to: `${b}/schedule?view=agenda`, icon: 'bell' },
     { label: 'Business applications', to: `${b}/business-applications` }, { label: 'Dashboards', to: `${b}/dashboard` }, { label: 'Service catalogue', to: `${b}/service-catalogue` },
     { label: 'Employee centre', to: `${b}/employee-centre` }, { label: 'Knowledge', to: `${b}/knowledge` },
+    ...(role === 'admin' ? [{ label: 'Subscription & payments', to: `${b}/subscription`, icon: 'lock' }] : []),
     { label: 'All Employees', to: role === 'employee' ? `${b}/chat` : `${b}/people?role=employee`, icon: 'users' },
     sep,
     { label: 'Requested items', to: t('?type=service_request') }, { label: 'Watched requested items', to: t('?type=service_request&view=watching') },
@@ -86,7 +86,7 @@ function Notifications({ base }: { base: string }) {
   const [open, setOpen] = useState(false); const nav = useNavigate(); const qc = useQueryClient(); const box = useRef<HTMLDivElement>(null);
   const q = useQuery({ queryKey: ['notifs'], queryFn: () => api('/notifications?pageSize=8'), refetchInterval: 20000 });
   useEffect(() => { const h = (e: MouseEvent) => { if (!box.current?.contains(e.target as Node)) setOpen(false); }; document.addEventListener('mousedown', h); return () => document.removeEventListener('mousedown', h); }, []);
-  const target = (n: any) => n.entity_type === 'billing' ? `${base}/billing` : n.entity_type === 'call' ? `${base}/chat?tab=calls` : n.entity_type === 'ticket' ? `${base}/tickets/${n.entity_id}` : n.entity_type === 'project' ? `${base}/projects/${n.entity_id}` : n.entity_type === 'task' ? `${base}/todos` : n.entity_type === 'employee_request' ? `${base}/todos?tab=requests` : `${base}/notifications`;
+  const target = (n: any) => n.entity_type === 'call' ? `${base}/chat?tab=calls` : n.entity_type === 'ticket' ? `${base}/tickets/${n.entity_id}` : n.entity_type === 'project' ? `${base}/projects/${n.entity_id}` : n.entity_type === 'task' ? `${base}/todos` : n.entity_type === 'employee_request' ? `${base}/todos?tab=requests` : `${base}/notifications`;
   const click = async (n: any) => { setOpen(false); if (!n.is_read) { await api(`/notifications/${n.id}/read`, { method: 'POST' }).catch(() => {}); qc.invalidateQueries({ queryKey: ['notifs'] }); } nav(target(n)); };
   const unread = q.data?.unread || 0;
   return <div className="nav-item" ref={box}><button className="tool" aria-label={`Notifications${unread ? `, ${unread} unread` : ''}`} aria-expanded={open} onClick={() => setOpen(o => !o)}><Ic n="bell" />{unread > 0 && <span className="dot">{unread > 99 ? '99+' : unread}</span>}</button>
@@ -106,11 +106,10 @@ export default function Shell() {
      const r = document.documentElement.style; r.setProperty('--primary', b.primary_color); r.setProperty('--primary-h', b.primary_color); if (b.accent_color) r.setProperty('--amber', b.accent_color); } }, [settings.data]);
   const navq = useQuery({ queryKey: ['ticket-nav'], queryFn: () => api('/tickets/nav'), refetchInterval: 30000 });
   const meet = useQuery({ queryKey: ['meet', 'summary'], queryFn: () => api('/meetings/summary'), refetchInterval: 30000 });   // today's count + alerts that are due now
-  const mailCap=useMailCapability(); usePlanVersion(); const bill = useBilling();
+  const mailCap=useMailCapability();
+  const { bulkMailLocked, upgrade } = usePlan();
   const { left, more } = menu(role, { ...(navq.data || {}), meetings_today: meet.data?.today }); const chat = useQuery({ queryKey: ['chat-unread'], queryFn: () => api('/chat/unread'), refetchInterval: 8000 });
-  if(mailCap.data?.allowed) more.push({label:'Bulk Mailing',icon:'inbox',to:`${base}/bulk-mailing`,locked:isLocked('bulk_mailing')},{label:'Email Management',icon:'activity',to:`${base}/email-management`,locked:isLocked('email_management')});
-  if (role !== 'employee') more.push({ label: 'Payments', icon: 'card', to: `${base}/billing` });   // Admin and HR only
-  const blocked = bill.data?.state === 'expired' && !/\/(billing|profile)\/?$/.test(loc.pathname);   // trial / plan over and unpaid: only Payments + Profile stay usable
+  if(mailCap.data?.allowed) more.push({label:'Bulk Mailing',icon:'inbox',to:`${base}/bulk-mailing`,locked:bulkMailLocked},{label:'Email Management',icon:'activity',to:`${base}/email-management`,locked:bulkMailLocked});
   useEffect(() => { setOpen(false); setPm(false); setMm(false); window.scrollTo(0, 0); }, [loc.pathname, loc.search]);
   useEffect(() => { const h = (e: MouseEvent) => { if (!pbox.current?.contains(e.target as Node)) setPm(false); if (!mbox.current?.contains(e.target as Node)) setMm(false); }; document.addEventListener('mousedown', h); return () => document.removeEventListener('mousedown', h); }, []);
   useEffect(() => { if (user?.theme && !localStorage.getItem('barid_in_theme')) { setTheme(user.theme, false); setT(user.theme); } }, []);   // eslint-disable-line
@@ -120,11 +119,12 @@ export default function Shell() {
   const isActive = (it: Item) => it.active ? it.active(loc.pathname, sp) : it.to ? loc.pathname.startsWith(it.to.split('?')[0]) : false;
   const badge = (n?: number) => n ? <span className="nbadge">{n > 99 ? '99+' : n}</span> : null;
   const child = (c: Child, i: number) => c.divider ? <div key={i} className="dd-sep" /> : c.heading ? <div key={i} className="dd-h">{c.label}</div> : c.hint ? <div key={i} className="dd-hint">{c.label}</div>
-    : <Link key={`${c.label}${i}`} to={c.to!} title={c.label}>{c.icon && <Ic n={c.icon} />}<span className="dd-t">{c.label}</span>{c.lock ? <span className="dd-lock" title="Locked — higher plan required"><Ic n="lock" /></span> : badge(c.badge)}</Link>;
+    : <Link key={`${c.label}${i}`} to={c.to!} title={c.label}>{c.icon && <Ic n={c.icon} />}<span className="dd-t">{c.label}</span>{badge(c.badge)}</Link>;
   const render = (it: Item) => it.children ? (
     <div className="nav-item" key={it.label}><button className={`nav-link ${isActive(it) ? 'active' : ''}`} aria-haspopup="true"><Ic n={it.icon || 'dashboard'} />{it.label}<Ic n="down" /></button>
       <div className="dd">{it.children.map(child)}</div></div>
-  ) : <Link key={it.label} to={it.to!} className={`nav-link ${isActive(it) ? 'active' : ''}`}><Ic n={it.icon || 'dashboard'} />{it.label}{it.locked ? <span className="dd-lock"><Ic n="lock" /></span> : badge(it.badge)}</Link>;
+  ) : it.locked ? <button type="button" key={it.label} className="nav-link" onClick={upgrade}><Ic n={it.icon || 'dashboard'} />{it.label}<Ic n="lock" /></button>
+    : <Link key={it.label} to={it.to!} className={`nav-link ${isActive(it) ? 'active' : ''}`}><Ic n={it.icon || 'dashboard'} />{it.label}{badge(it.badge)}</Link>;
   return <CallProvider><>
     <a className="skip" href="#main">Skip to content</a>
     <header className={`nav ${open ? 'open' : ''}`}>
@@ -143,12 +143,12 @@ export default function Shell() {
         <div className="nav-item more" ref={mbox}><button className="tool tool-menu" aria-label="More" aria-haspopup="true" aria-expanded={mm} onClick={() => setMm(o => !o)}><Ic n={mm ? 'x' : 'menu'} /><span>Menu</span></button>
           <div className="dd more-panel" style={{ display: mm ? 'block' : 'none' }}>
             {more.map(it => it.children ? <div key={it.label} className="mgroup"><div className="dd-h"><Ic n={it.icon || 'dashboard'} />{it.label}</div>{it.children.map(child)}</div>
-              : <Link key={it.label} to={it.to!} className="mtop"><Ic n={it.icon || 'dashboard'} /><span className="dd-t">{it.label}</span>{it.locked && <span className="dd-lock" title="Locked — higher plan required"><Ic n="lock" /></span>}</Link>)}</div></div>
+              : it.locked ? <button type="button" key={it.label} className="mtop" onClick={() => { setMm(false); upgrade(); }}><Ic n={it.icon || 'dashboard'} /><span className="dd-t">{it.label}</span><Ic n="lock" /></button>
+              : <Link key={it.label} to={it.to!} className="mtop"><Ic n={it.icon || 'dashboard'} /><span className="dd-t">{it.label}</span></Link>)}</div></div>
         <button className="tool burger" aria-label="Menu" aria-expanded={open} onClick={() => setOpen(o => !o)}><Ic n={open ? 'x' : 'menu'} /></button>
       </div>
     </header>
     <MeetingAlerts alerts={meet.data?.alerts} />
-    <BillingBanner s={bill.data} base={base} />
-    <main id="main" className="page">{bill.isLoading ? <Skeleton rows={4} /> : blocked ? <Paywall s={bill.data!} base={base} /> : <Outlet />}</main>
+    <main id="main" className="page"><Outlet /></main>
   </></CallProvider>;
 }

@@ -11,6 +11,7 @@ import { authenticateToken, logAudit } from './auth';
 import { CallManager, CallUser, FinishedCall } from './callManager';
 import { failStaleCalls, PgCallStore } from './callStore';
 import { notify } from './notify';
+import { hasFeature, UPGRADE_MESSAGE } from './plan';
 
 export const REALTIME_PATH = '/api/v1/realtime';   // under /api so the existing nginx / Vite proxy rules already match it
 const num = (v: string | undefined, d: number) => { const n = parseInt(v || '', 10); return Number.isFinite(n) && n > 0 ? n : d; };
@@ -69,7 +70,7 @@ export function attachCalls(http: HttpServer, allowedOrigins?: string[]) {
         cb(await fn(data));
       } catch (e) { console.error(`socket ${event} failed`, e); cb({ ok: false, code: 'invalid', message: 'Something went wrong on the server' }); }
     });
-    on('call:invite', true, d => m.invite(ctx(), d));
+    on('call:invite', true, d => hasFeature('calls') ? m.invite(ctx(), d) : { ok: false, code: 'forbidden', message: UPGRADE_MESSAGE });
     on('call:accept', true, d => m.accept(ctx(), d));
     on('call:decline', false, d => m.decline(ctx(), d));
     on('call:end', false, d => m.end(ctx(), d));

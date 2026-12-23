@@ -1,7 +1,6 @@
-import React, { useEffect, useState } from 'react';
+import React, { useState } from 'react';
 import { Navigate, useNavigate } from 'react-router-dom';
-import { api, BASE, getToken, homeFor, roleOf, setSession } from '../api';
-import { inr } from '../billing';
+import { api, getToken, homeFor, roleOf, setSession } from '../api';
 import { Ic } from '../ui';
 
 const FEED = [
@@ -9,14 +8,6 @@ const FEED = [
   { id: 'BI-1043', t: 'Leave balance mismatch', who: 'HR Desk', d: -3 },
   { id: 'BI-1044', t: 'VPN access request', who: 'Admin', d: -6 },
 ];
-/** Public plan overview under the sign-in form: trial length + the three plans. Hidden if the server cannot be reached. */
-function PlansStrip() {
-  const [d, setD] = useState<any>(null);
-  useEffect(() => { fetch(BASE + '/billing/plans').then(r => (r.ok ? r.json() : null)).then(setD).catch(() => {}); }, []);
-  if (!d?.plans) return null;
-  return <div className="plans-strip" aria-label="Plans and pricing"><b>{d.trialDays}-day free trial, then choose a plan</b>
-    <span>{d.plans.map((p: any) => <span key={p.id} className="chip"><b>{p.name}</b> {inr(p.price.monthly)}<small>/month</small></span>)}</span></div>;
-}
 const STAGES = ['Raised', 'Assigned', 'In progress', 'Resolved'];
 
 /** Floating "live desk" card: counting stats + a new-ticket pop-up that rings the bell. */
@@ -60,5 +51,5 @@ export default function Login() {
       <label>Email<input type="email" required autoFocus autoComplete="username" value={email} onChange={e => setEmail(e.target.value)} placeholder="you@company.com" /></label>
       <label>Password<input type="password" required autoComplete="current-password" value={password} onChange={e => setPassword(e.target.value)} /></label>
       <button className="btn primary" style={{ justifyContent: 'center', padding: '10px' }} disabled={busy}>{busy ? 'Signing in…' : 'Sign in'}</button>
-    </form><PlansStrip /></section></div>;
+    </form></section></div>;
 }

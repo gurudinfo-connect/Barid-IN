@@ -442,32 +442,6 @@ html{scrollbar-width:none;-ms-overflow-style:none}html::-webkit-scrollbar,body::
 
 /* Email management and shared 404 page */
 .barid-not-found{max-width:680px;margin:clamp(30px,10vh,110px) auto;padding:clamp(24px,5vw,55px);text-align:center}.barid-not-found img{width:140px;max-width:80%;background:#fff;padding:8px;border-radius:12px}.barid-error-code{font:800 clamp(90px,20vw,170px)/1 var(--display);color:var(--primary);margin:25px 0 12px}.barid-not-found p{color:var(--muted);margin-bottom:24px}.barid-not-found .mail-actions{justify-content:center}.mail-grid{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.3fr);gap:14px}.mail-fields{display:grid;gap:10px}.mail-fields label{display:grid;gap:4px;font-weight:600}.mail-fields input,.mail-fields select,.mail-fields textarea{width:100%;min-width:0}.mail-actions{display:flex;align-items:center;flex-wrap:wrap;gap:8px;margin:12px 0}.mail-person{display:flex;align-items:center;gap:10px;padding:10px 0;border-bottom:1px solid var(--rule);overflow-wrap:anywhere}.mail-person input[type=checkbox]{width:auto;flex:none}.mail-person span{flex:1;min-width:0}.mail-person small{display:block;color:var(--muted)}.mail-person select{width:auto;max-width:45%;margin-left:auto}.mail-recipient-list{max-height:420px;overflow:auto}.mail-preview{margin-top:14px;overflow-wrap:anywhere}.mail-preview-body{white-space:pre-wrap;border:1px solid var(--border);border-top:8px solid var(--navy);padding:20px;margin:15px 0;border-radius:8px}.mail-error{color:var(--red)}.mail-filter{grid-template-columns:repeat(auto-fit,minmax(140px,1fr));margin-bottom:16px}.mail-table{overflow-x:auto}.mail-table table{width:100%;min-width:850px;border-collapse:collapse}.mail-table th,.mail-table td{padding:10px;text-align:left;border-bottom:1px solid var(--border)}@media(max-width:760px){.mail-grid{grid-template-columns:1fr}.mail-person select{max-width:38%}}
-
-/* subscription lock badge: the original icon stays visible, a small lock sits on its corner */
-.call-start,.call-hist .acts .btn{position:relative}
-.lock-badge{position:absolute;top:-6px;right:-6px;width:16px;height:16px;border-radius:50%;background:#f59e0b;color:#fff;display:grid;place-items:center;box-shadow:0 0 0 2px var(--surface,#fff);pointer-events:none}
-.lock-badge .ic{width:9px;height:9px;stroke-width:3}
-
-/* lock marker at the right edge of a locked menu entry (entry still opens its page, which shows the lock message) */
-.dd-lock{margin-left:auto;display:inline-flex;align-items:center;color:var(--muted);opacity:.85}
-
-/* page shown under a lock card: visible but untouchable */
-.locked-body{opacity:.55;pointer-events:none;user-select:none;filter:grayscale(.35)}
-
-/* ---- billing / payments ---- */
-.bill-banner{display:flex;align-items:center;gap:10px;flex-wrap:wrap;padding:8px 20px;font-size:13.5px;background:var(--sel);border-bottom:1px solid var(--border)}.bill-banner .sp{flex:1}
-.bill-banner.warn{background:var(--yellow-bg);color:var(--yellow)}
-.paywall{text-align:center;padding:44px 28px;max-width:560px;margin:50px auto;display:grid;gap:12px;justify-items:center}.paywall .pw-ic{font-size:44px;color:var(--primary)}
-.bill-status{display:flex;align-items:center;gap:14px;padding:16px 20px;margin-bottom:16px}.bill-status>.ic{font-size:26px;color:var(--primary)}
-.bill-plan{padding:20px}.bill-toggles{display:flex;gap:14px;flex-wrap:wrap;justify-content:space-between;margin-bottom:20px}
-.seg{display:inline-flex;gap:4px;padding:4px;border:1px solid var(--border);border-radius:12px;background:var(--card2)}
-.seg button{border:0;background:none;color:var(--muted);font-weight:600;padding:8px 20px;border-radius:9px;cursor:pointer;font-size:14px}.seg button:hover{color:var(--text)}
-.seg button[aria-selected=true]{background:var(--primary);color:var(--on-primary)}
-.bill-grid{display:grid;grid-template-columns:1.1fr 1fr;gap:28px}@media(max-width:800px){.bill-grid{grid-template-columns:1fr}}
-.price{font-family:var(--display);font-size:38px;font-weight:700;margin:6px 0 14px}.price small{font-size:14px;font-weight:500;color:var(--muted)}
-.feat{list-style:none;margin:0;padding:0;display:grid;gap:9px}.feat li{display:flex;gap:10px;align-items:center}.feat li .ic{color:var(--green)}.feat li.off{color:var(--muted)}.feat li.off .ic{color:var(--muted)}
-.pm-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:10px}
-.pm{display:grid;gap:2px;text-align:left;padding:11px 13px;border:1px solid var(--border);border-radius:12px;background:var(--card);color:var(--text);cursor:pointer}.pm small{color:var(--muted);font-size:12px}
-.pm:hover{background:var(--hover)}.pm[aria-pressed=true]{border-color:var(--primary);box-shadow:0 0 0 2px color-mix(in srgb,var(--primary) 25%,transparent)}
-.plans-strip{margin:16px auto 0;max-width:420px;display:grid;gap:8px;font-size:13px;color:var(--muted);text-align:center}.plans-strip>span{display:flex;gap:6px;flex-wrap:wrap;justify-content:center}
-.plans-strip .chip{border:1px solid var(--border);background:var(--card);border-radius:999px;padding:4px 11px;color:var(--text)}.plans-strip .chip small{color:var(--muted)}
+/* features outside the subscription plan: still clickable (shows the upgrade message), marked with a lock */
+.btn.is-locked{position:relative;overflow:visible}.btn.is-locked>.ic:first-child{opacity:.8}
+.lock-badge{position:absolute;top:-6px;right:-6px;display:grid;place-items:center;width:17px;height:17px;border-radius:50%;background:var(--navy);color:#fff;font-size:10px}

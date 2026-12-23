@@ -11,8 +11,9 @@
     "seed": "ts-node src/db/seed.ts",
     "typecheck": "tsc -p . --noEmit",
     "test": "node --require ts-node/register/transpile-only --test --test-concurrency=1 tests/helpdesk.test.ts tests/callManager.test.ts tests/calls.test.ts",
-    "test:unit": "node --require ts-node/register/transpile-only --test tests/callManager.test.ts tests/billing.test.ts",
-    "test:mail": "node --require ts-node/register/transpile-only --test --test-concurrency=1 tests/mailFormat.test.ts tests/mail.test.ts"
+    "test:unit": "node --require ts-node/register/transpile-only --test tests/callManager.test.ts",
+    "test:mail": "node --require ts-node/register/transpile-only --test --test-concurrency=1 tests/mailFormat.test.ts tests/mail.test.ts",
+    "test:subscription": "node --require ts-node/register/transpile-only --test --test-concurrency=1 tests/subscription.test.ts"
   },
   "dependencies": {
     "@types/multer": "^2.3.0",

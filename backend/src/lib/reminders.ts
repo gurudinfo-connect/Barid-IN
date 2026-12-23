@@ -1,7 +1,6 @@
 import { query } from '../db/pool';
 import { notify } from './notify';
 import { ensureMeetingSchema } from '../routes/meetings.routes';
-import { runBillingReminders } from './billingReminders';
 
 /** Task deadline reminders: tasks due today/tomorrow (or overdue) → one reminder per task per day. Runs on a timer; safe to run repeatedly. */
 export async function runReminders() {
@@ -28,8 +27,6 @@ export async function runMeetingReminders() {
 export function startReminders() {
   const meet = () => runMeetingReminders().catch(e => console.error('meeting reminders failed', e?.message));
   setTimeout(meet, 20_000); setInterval(meet, 60_000).unref();
-  const bill = () => runBillingReminders().catch(e => console.error('billing reminders failed', e?.message));
-  setTimeout(bill, 30_000); setInterval(bill, 60 * 60_000).unref();   // trial / renewal reminders to the owner (hourly check, deduped)
   const run = () => runReminders().catch(e => console.error('reminders failed', e?.message));
   setTimeout(run, 15_000); setInterval(run, 30 * 60_000).unref();
 }
