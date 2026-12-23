@@ -15,8 +15,6 @@ services:
       # Set DATABASE_URL in .env to use a different / external Postgres; otherwise the bundled container above is used.
       DATABASE_URL: ${DATABASE_URL:-postgres://barid_in_tickets:${POSTGRES_PASSWORD:?set POSTGRES_PASSWORD in .env}@postgres:5432/barid_in_tickets}
       JWT_SECRET: ${JWT_SECRET:?set JWT_SECRET in .env}
-      RUN_SEED: ${RUN_SEED:-false}
-      SEED_DEMO: ${SEED_DEMO:-false}
       ADMIN_EMAIL: ${ADMIN_EMAIL:-admin@barid-in.com}
       ADMIN_PASSWORD: ${ADMIN_PASSWORD:?set ADMIN_PASSWORD in .env}
       STORAGE_DIR: /app/storage

@@ -36,7 +36,7 @@ npm run build
 npm run dev
 ```
 
-Open `http://localhost:3100`. Vite proxies `/api` to port 4000. On a new EMPTY development database only, after migrations, use `npm run seed` in the backend with intentional seed settings. Do not seed an existing production database; the existing seed resets role permissions. Use the existing login credentials after upgrading an existing database.
+Open `http://localhost:3100`. Vite proxies `/api` to port 4000. On a new EMPTY development database only, after migrations, use `ALLOW_MANUAL_SEED=true SEED_DEMO=false npm run seed` in the backend only on a disposable local development database. Do not seed an existing production database; the existing seed resets role permissions. Use the existing login credentials after upgrading an existing database.
 
 ## 4. SMTP setup (example: Gmail or Google Workspace)
 

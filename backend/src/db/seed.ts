@@ -3,13 +3,26 @@ import { pool, query } from './pool';
 import { slaTargets } from '../lib/sla';
 
 /**
- * Idempotent seed. Base configuration (roles, company, admin, departments, teams, categories, SLA policies, #general) is always ensured.
- * Demo people / projects / tickets are created only when SEED_DEMO is not "false" AND the database has no tickets yet.
+ * MANUAL-ONLY development seed. Never run this file during normal startup.
+ * Requires ALLOW_MANUAL_SEED=true on a non-hosted, non-production database.
+ * Base data changes roles/company/admin; SEED_DEMO=true additionally creates
+ * fictional employees/projects/tickets only when the database has no tickets.
  */
 const ADMIN_EMAIL = process.env.ADMIN_EMAIL || (process.env.NODE_ENV === 'production' ? '' : 'admin@barid-in.com');
 const ADMIN_PASSWORD = process.env.ADMIN_PASSWORD || (process.env.NODE_ENV === 'production' ? '' : 'Admin@123');
 
 async function seed() {
+  // Fail closed even if a Render Start/Build command explicitly invokes `npm run seed`.
+  // `RUN_SEED` is NOT an authorization to execute this script.
+  const hosted = process.env.NODE_ENV === 'production' ||
+    process.env.RENDER === 'true' || !!process.env.RENDER_SERVICE_ID ||
+    !!process.env.RENDER_EXTERNAL_HOSTNAME;
+  if (hosted) {
+    throw new Error('Refusing to seed a production/Render database. Deploy migrations only. Provision company accounts separately.');
+  }
+  if (process.env.ALLOW_MANUAL_SEED !== 'true') {
+    throw new Error('Manual seed disabled. For a disposable LOCAL development database only: set ALLOW_MANUAL_SEED=true.');
+  }
   if (!ADMIN_EMAIL || !ADMIN_PASSWORD || (process.env.NODE_ENV === 'production' && ADMIN_PASSWORD.length < 14)) throw new Error('Set a unique ADMIN_EMAIL and ADMIN_PASSWORD of at least 14 characters before production seeding.');
   console.log('Seeding Barid-IN...');
   const roleDefs: [string, string[]][] = [

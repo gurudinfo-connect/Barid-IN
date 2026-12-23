@@ -11,7 +11,9 @@ Stack (unchanged): React 18 + Vite + TypeScript · Express + TypeScript · Postg
 cp .env.example .env        # edit JWT_SECRET, POSTGRES_PASSWORD, ADMIN_* (placeholders only in the example)
 docker compose up --build   # http://localhost:3100
 ```
-For a NEW self-hosted instance, set `RUN_SEED=true` for the first start with a UNIQUE long `ADMIN_PASSWORD` and `SEED_DEMO=false`, then set `RUN_SEED=false`. Do not run the seed against an existing hosted customer database without a backup.
+**Hosted/production deployments never auto-seed.** `RUN_SEED=true` is ignored by the Docker entrypoint; `SEED_DEMO` is ignored at startup. Set both to `false` on Render and remove any `npm run seed` from build, pre-deploy and start commands. Migrations bootstrap roles without inserting any users or tickets. For a new company, run the private `provision:company` operator command after migrations.
+
+For a disposable **local development** DB only, you may explicitly run `ALLOW_MANUAL_SEED=true SEED_DEMO=false npm run seed` from `backend/` (never against existing customer data or Render). See `NO_AUTO_SEED_RENDER.md`.
 
 ## Payments & free trial
 Each newly provisioned organisation gets a **30-day free trial** (feature access follows the server-side `TRIAL_PLAN`, which defaults to Basic). Afterwards the app is paused until **Admin or HR** pays for a plan under **Menu → Payments**: **Basic**, **Mid** or **Advanced**, billed monthly or yearly. The admin gets reminders (bell + e-mail when SMTP is set) 7, 3 and 1 day before the end, then on expiry and weekly until paid. Payments are taken by **Razorpay** (UPI, credit and debit cards, net banking; Apple Pay where enabled, see below).
@@ -31,7 +33,8 @@ Payments are one-time per period (no auto-debit), so the owner renews before the
 docker compose up -d postgres
 # 2. API
 cd backend && cp .env.example .env && npm install
-npm run migrate && npm run seed
+npm run migrate
+# On a disposable local DB ONLY: ALLOW_MANUAL_SEED=true SEED_DEMO=false npm run seed
 npm run dev                  # http://localhost:4000/api/v1/health
 # 3. web app
 cd ../frontend && npm install && npm run dev     # http://localhost:3100 (proxies /api to :4000)
@@ -45,7 +48,7 @@ Top row: **Dashboard · Incidents ▾ · Favorites ▾ · Workspace**. Everythin
 
 ### Demo accounts (DEVELOPMENT ONLY; never enable demo accounts on production)
 
-`SEED_DEMO=true` creates fictional accounts with development passwords. **Keep this disabled in production**; set `ADMIN_EMAIL` and a unique `ADMIN_PASSWORD` before first production seed or use the private `provision:company` operator script to create per-company accounts. Do not include passwords in public setup files.
+`SEED_DEMO=true` creates fictional accounts with development passwords only when the **manual development-only** seed is explicitly enabled on a disposable local database. Production seeding is now blocked. Use the private `provision:company` operator script for real new companies. Do not include passwords in public setup files.
 
 ## Tests & checks
 ```bash
