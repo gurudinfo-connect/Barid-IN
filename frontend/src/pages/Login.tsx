@@ -42,12 +42,12 @@ function TicketFlow({ compact }: { compact?: boolean }) {
 import { setTheme } from '../Shell';
 
 export default function Login() {
-  const nav = useNavigate(); const [email, setEmail] = useState(''); const [password, setPassword] = useState(''); const [err, setErr] = useState(''); const [busy, setBusy] = useState(false);
+  const nav = useNavigate(); const [email, setEmail] = useState(''); const [password, setPassword] = useState(''); const [err, setErr] = useState(''); const [busy, setBusy] = useState(false); const [first, setFirst] = useState(false); const [fresh, setFresh] = useState('');
   if (getToken()) return <Navigate to={homeFor(roleOf())} replace />;
   const submit = async (e: React.FormEvent) => {
     e.preventDefault(); setErr(''); setBusy(true);
-    try { const r = await api('/auth/login', { method: 'POST', body: { email, password } }); setSession(r.token, r.user); if (r.user.theme && !localStorage.getItem('barid_in_theme')) setTheme(r.user.theme, false); const next=new URLSearchParams(window.location.search).get('next'); nav(next&&next.startsWith('/'+r.user.role+'/')&&!next.startsWith('//')&&!next.includes('\\')?next:r.user.home, { replace: true }); }
-    catch (x: any) { setErr(x.message); } finally { setBusy(false); }
+    try { const r = await api('/auth/login', { method: 'POST', body: { email, password, new_password: first ? fresh : undefined } }); setSession(r.token, r.user); if (r.user.theme && !localStorage.getItem('barid_in_theme')) setTheme(r.user.theme, false); const next=new URLSearchParams(window.location.search).get('next'); nav(next&&next.startsWith('/'+r.user.role+'/')&&!next.startsWith('//')&&!next.includes('\\')?next:r.user.home, { replace: true }); }
+    catch (x: any) { if (x.message.startsWith('Create a new password')) setFirst(true); setErr(x.message); } finally { setBusy(false); }
   };
   return <div className="login-wrap">
     <section className="login-art"><LiveDesk /><div className="bgt" aria-hidden="true">{[0,1,2,3,4,5].map(i => <span key={i} className={`bt bt${i}`} />)}</div><div className="lg"><img src="/barid-logo.png" alt="Barid-IN" /></div>
@@ -59,6 +59,7 @@ export default function Login() {
       {err && <div className="err" role="alert">{err}</div>}
       <label>Email<input type="email" required autoFocus autoComplete="username" value={email} onChange={e => setEmail(e.target.value)} placeholder="you@company.com" /></label>
       <label>Password<input type="password" required autoComplete="current-password" value={password} onChange={e => setPassword(e.target.value)} /></label>
+      {first && <label>New password<input type="password" required minLength={8} autoFocus autoComplete="new-password" value={fresh} onChange={e => setFresh(e.target.value)} /></label>}
       <button className="btn primary" style={{ justifyContent: 'center', padding: '10px' }} disabled={busy}>{busy ? 'Signing in…' : 'Sign in'}</button>
     </form><PlansStrip /></section></div>;
 }

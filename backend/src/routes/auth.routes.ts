@@ -17,7 +17,7 @@ router.post('/login', async (req, res) => {
   if (!parsed.success) return res.status(400).json({ error: 'Enter a valid email and password' });
   const email = parsed.data.email.toLowerCase(); const { password } = parsed.data;
   if (throttled(`${req.ip}|${email}`)) return res.status(429).json({ error: 'Too many sign-in attempts. Wait a minute and try again.' });
-  const users = await query<any>(`SELECT id, name, email, password_hash, is_active, theme FROM users WHERE lower(email)=$1`, [email]);
+  const users = await query<any>(`SELECT id, name, email, password_hash, is_active, theme, must_change_password FROM users WHERE lower(email)=$1`, [email]);
   const user = users[0];
   const match = user ? await bcrypt.compare(password, user.password_hash) : false;
   if (!user || !match) {
@@ -27,6 +27,11 @@ router.post('/login', async (req, res) => {
   if (!user.is_active) return res.status(403).json({ error: 'This account is deactivated. Contact your administrator.' });
   const cu = (await query<any>(`SELECT cu.company_id, r.name AS role, r.permissions, c.name AS company_name FROM company_users cu JOIN roles r ON r.id=cu.role_id JOIN companies c ON c.id=cu.company_id WHERE cu.user_id=$1 LIMIT 1`, [user.id]))[0];
   if (!cu) return res.status(403).json({ error: 'This user is not assigned to a company' });
+  if (user.must_change_password) {
+    const next = String(req.body.new_password || '');
+    if (next.length < 8 || next.length > 128 || next === password) return res.status(403).json({ error: 'Create a new password (at least 8 characters) to continue' });
+    await query(`UPDATE users SET password_hash=$1, must_change_password=false WHERE id=$2`, [await bcrypt.hash(next, 10), user.id]);
+  }
   const role = normRole(cu.role);
   const token = signToken({ id: user.id, email: user.email, name: user.name, company_id: cu.company_id, role, permissions: cu.permissions });
   await query(`UPDATE users SET last_login_at=now() WHERE id=$1`, [user.id]);

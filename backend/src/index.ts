@@ -21,6 +21,7 @@ import callsRoutes from './routes/calls.routes';
 import knowledgeRoutes from './routes/knowledge.routes';
 import meetingsRoutes from './routes/meetings.routes';
 import mailRoutes from './routes/mail.routes';
+import installRoutes from './routes/install.routes';
 import billingRoutes from './routes/billing.routes';
 import { startMailQueue } from './lib/mailQueue';
 import miscRoutes from './routes/misc.routes';
@@ -63,7 +64,7 @@ app.use((req, res, next) => {
 // One hosted database and subscription per company. Protect business APIs at the server,
 // not just the paywall in React. Keep authentication and billing open after expiry.
 app.use('/api/v1', (req, res, next) => {
-  if (/^\/(health|auth(?:\/|$)|billing(?:\/|$))/.test(req.path) ||
+  if (/^\/(health|auth(?:\/|$)|install(?:\/|$)|billing(?:\/|$))/.test(req.path) ||
       /^\/users\/me(?:\/password)?\/?$/.test(req.path)) return next();
   return requireAuth(req, res, () => {
     companyTier(req.user!.company_id).then(s => {
@@ -75,6 +76,7 @@ app.use('/api/v1', (req, res, next) => {
 
 app.get('/api/v1/health', (_req, res) => res.json({ ok: true, service: 'Barid-IN API' }));
 app.use('/api/v1/auth', authRoutes);
+app.use('/api/v1/install', installRoutes);
 app.use('/api/v1/users', usersRoutes);
 app.use('/api/v1/tickets', ticketsRoutes);
 app.use('/api/v1/config', configRoutes);
