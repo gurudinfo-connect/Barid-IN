@@ -1,4 +1,4 @@
-$url = 'https://barid-in.onrender.com'
+$url = 'https://barid-in-frontend.onrender.com'
 $api = 'https://YOUR-WEBSITE-ADDRESS'   # the public address of the Barid-IN website (same as SITE_URL)
 $desk = [Environment]::GetFolderPath('Desktop')
 $edge = @("${env:ProgramFiles(x86)}\Microsoft\Edge\Application\msedge.exe", "$env:ProgramFiles\Microsoft\Edge\Application\msedge.exe") | Where-Object { Test-Path $_ } | Select-Object -First 1

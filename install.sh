@@ -1,5 +1,5 @@
 #!/bin/sh
-URL=https://barid-in.onrender.com
+URL=https://barid-in-frontend.onrender.com
 API=https://YOUR-WEBSITE-ADDRESS   # the public address of the Barid-IN website (same as SITE_URL)
 DESK="$HOME/Desktop"; mkdir -p "$DESK"
 if [ "$(uname)" = Darwin ]; then
