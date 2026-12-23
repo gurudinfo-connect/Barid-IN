@@ -8,8 +8,11 @@ import { activatePayment, describeSubscription, ensureSubscription } from '../li
 import { CURRENCY, Cycle, PLAN_IDS, planCatalog, priceFor, TRIAL_DAYS, TRIAL_PLAN } from '../lib/plans';
 import { capturePayment, createOrder, fetchPayment, gatewayConfigured, publicKeyId, verifyCheckoutSignature, verifyWebhookSignature } from '../lib/razorpay';
 import { notify, staffIds } from '../lib/notify';
+import { ensureBillingSchema } from '../lib/billingSchema';
 
 const router = Router();
+/** Create / repair the billing tables before any billing request (safe to repeat). */
+router.use((_req, _res, next) => { ensureBillingSchema().then(() => next(), next); });
 const staff = requireRole('admin', 'hr');   // payments are managed by Admin and HR only
 const rupees = (paise: number) => `₹${(paise / 100).toLocaleString('en-IN', { maximumFractionDigits: 2 })}`;
 
