@@ -50,6 +50,7 @@ export async function authenticateToken(token: string): Promise<{ user: AuthUser
 }
 
 export async function requireAuth(req: Request, res: Response, next: NextFunction) {
+  if (req.user) return next(); // authenticated earlier by the subscription middleware
   try {
     const header = req.headers.authorization;
     if (!header || !header.startsWith('Bearer ')) return res.status(401).json({ error: 'Missing or invalid Authorization header' });

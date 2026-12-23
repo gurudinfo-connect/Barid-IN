@@ -1,36 +1,15 @@
-# Subscription and payments in the Barid-IN ticketing tool
+# Subscription and payments: current implementation
 
-The tool shows its trial, plans and payment methods on **Business applications → Subscription & payments**, and in the **All** menu (administrators only).
+**Important correction to the old installer notes:** The public website at https://barid-in-website.onrender.com is a MARKETING / DOWNLOAD website, not a subscription licence API. There is no `/api/trial/start` endpoint or `LICENCE_SERVER_URL` integration in this version.
 
-## How it works
+The actual payment and 30-day trial system lives in the **Barid-IN tool backend** (Express + PostgreSQL), with tenant-scoped `subscriptions` and `billing_payments` tables (`backend/migrations/029_billing.sql`). The frontend is at https://barid-in-frontend.onrender.com/login; it calls the tool backend's `/api/v1/billing/plans`, `/status`, `/checkout`, `/verify` and `/webhook` endpoints.
 
-- The **Barid-IN website is the licence server.** It owns the Razorpay keys, starts the 30-day trial and issues licence keys. The tool never sees the Razorpay secret.
-- The tool calls the licence server from its backend (`/api/v1/billing/*`). The browser only talks to the tool.
-- Each installation has a random id stored in the database (`app_license`). Trials and licences are tied to that id.
-- When a trial or plan ends, the tool blocks its business features with HTTP 402. Sign-in, the billing screen and `/api/v1/plan` stay open, so an administrator can pay.
-- If the licence server is unreachable, the tool keeps the last known state. It never upgrades access during an outage. The local expiry date is still enforced.
-- Basic gives the standard features. Mid and Advanced unlock calls and bulk mail. A trial unlocks everything.
+- Trials are per company in the EXISTING hosted database, not per downloaded EXE or machine.
+- Plan feature restrictions are Basic, Mid and Advanced. The server enforces expiration and mail, calls and favorites access. Admin/HR manage payments via **Menu → Payments**.
+- Razorpay secret and webhook secret must stay ONLY on the tool BACKEND environment. Set `RAZORPAY_KEY_ID`, `RAZORPAY_KEY_SECRET`, `RAZORPAY_WEBHOOK_SECRET` there; never put them in desktop installer, public site or frontend.
+- `TRIAL_DAYS=30` defaults to 30 days. `TRIAL_PLAN=basic` shows locks during trial (matching the screenshots). Set `TRIAL_PLAN=advanced` only if you explicitly want a full-featured free trial.
+- Amounts in `backend/src/lib/plans.ts` are temporary examples; configure `PRICE_BASIC_MONTHLY`, `PRICE_MID_MONTHLY`, `PRICE_ADVANCED_MONTHLY` and optional `PRICE_*_YEARLY` for real prices.
+- Payment method support (UPI, cards, netbanking and possibly Apple Pay) depends on the gateway account and buyer eligibility, not the installer.
+- The Windows desktop EXE is a thin launcher to the LIVE frontend; the browser and desktop see the SAME hosted database and account subscription. Never seed or clone production databases just to install a client.
 
-## Setup
-
-1. Deploy the website (see `PAYMENTS.md` in the website project) and set its Razorpay keys there.
-2. In this tool's `.env`, set the website's public address:
-   ```
-   LICENCE_SERVER_URL=https://YOUR-WEBSITE-ADDRESS
-   ```
-3. Restart the backend. `TRIAL_DAYS` is ignored once `LICENCE_SERVER_URL` is set.
-4. Run the new migration. The backend runs `029_subscription.sql` on start, so nothing else is needed.
-
-Without `LICENCE_SERVER_URL` the tool behaves as before (`TRIAL_DAYS` and `SUBSCRIPTION_PLAN`).
-
-## Testing
-
-```
-cd app/backend
-DATABASE_URL=... npm run test:subscription     # 9 tests with a mock licence server
-```
-
-## Known limits
-
-- A customer can get a new trial by installing on a new machine (new installation id). Tying trials to a verified account would stop this.
-- Six WebRTC call tests in `npm test` failed before this change and still do. I did not investigate them, and they are not related to billing.
+See `CLOUD_DESKTOP_AND_PROVISIONING.md` for Render setup, secure customer-specific credentials and verification.

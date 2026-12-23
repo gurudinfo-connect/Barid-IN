@@ -24,7 +24,8 @@ import mailRoutes from './routes/mail.routes';
 import billingRoutes from './routes/billing.routes';
 import { startMailQueue } from './lib/mailQueue';
 import miscRoutes from './routes/misc.routes';
-import { requestContext } from './lib/auth';
+import { requestContext, requireAuth } from './lib/auth';
+import { companyTier } from './lib/entitlements';
 import { HttpError } from './lib/http';
 import { startReminders } from './lib/reminders';
 import { attachCalls } from './lib/callSocket';
@@ -36,7 +37,7 @@ if (process.env.NODE_ENV === 'production' && (!process.env.JWT_SECRET || process
 const app = express();
 app.use(helmet());
 const allowedOrigins = [
-  "https://hawmess-frontend.onrender.com",
+  "https://barid-in-frontend.onrender.com",
   ...((process.env.CORS_ORIGINS || "http://localhost:5173,http://localhost:3100").split(",").map(s=>s.trim()).filter(Boolean)),
 ];
 
@@ -57,6 +58,19 @@ app.use((req, res, next) => {
   if (!e || now > e.reset) hits.set(key, { count: 1, reset: now + 60_000 });
   else if (++e.count > 600) return res.status(429).json({ error: 'Too many requests' });
   next();
+});
+
+// One hosted database and subscription per company. Protect business APIs at the server,
+// not just the paywall in React. Keep authentication and billing open after expiry.
+app.use('/api/v1', (req, res, next) => {
+  if (/^\/(health|auth(?:\/|$)|billing(?:\/|$))/.test(req.path) ||
+      /^\/users\/me(?:\/password)?\/?$/.test(req.path)) return next();
+  return requireAuth(req, res, () => {
+    companyTier(req.user!.company_id).then(s => {
+      if (s.state === 'expired') return res.status(402).json({ error: 'Your trial or subscription has expired. Renew from Payments to continue.' });
+      next();
+    }).catch(next);
+  });
 });
 
 app.get('/api/v1/health', (_req, res) => res.json({ ok: true, service: 'Barid-IN API' }));

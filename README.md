@@ -11,10 +11,10 @@ Stack (unchanged): React 18 + Vite + TypeScript · Express + TypeScript · Postg
 cp .env.example .env        # edit JWT_SECRET, POSTGRES_PASSWORD, ADMIN_* (placeholders only in the example)
 docker compose up --build   # http://localhost:3100
 ```
-After the first start set `RUN_SEED=false` (and use `SEED_DEMO=false` for a clean production install).
+For a NEW self-hosted instance, set `RUN_SEED=true` for the first start with a UNIQUE long `ADMIN_PASSWORD` and `SEED_DEMO=false`, then set `RUN_SEED=false`. Do not run the seed against an existing hosted customer database without a backup.
 
 ## Payments & free trial
-Every new install gets a **30-day free trial** (all features unlocked). Afterwards the app is paused until **Admin or HR** pays for a plan under **Menu → Payments**: **Basic**, **Mid** or **Advanced**, billed monthly or yearly. The admin gets reminders (bell + e-mail when SMTP is set) 7, 3 and 1 day before the end, then on expiry and weekly until paid. Payments are taken by **Razorpay** (UPI, credit and debit cards, net banking; Apple Pay where enabled, see below).
+Each newly provisioned organisation gets a **30-day free trial** (feature access follows the server-side `TRIAL_PLAN`, which defaults to Basic). Afterwards the app is paused until **Admin or HR** pays for a plan under **Menu → Payments**: **Basic**, **Mid** or **Advanced**, billed monthly or yearly. The admin gets reminders (bell + e-mail when SMTP is set) 7, 3 and 1 day before the end, then on expiry and weekly until paid. Payments are taken by **Razorpay** (UPI, credit and debit cards, net banking; Apple Pay where enabled, see below).
 
 1. Create a Razorpay account, then **Account & Settings → API keys** and generate a key pair. Start with the *test* keys.
 2. Set on the backend: `RAZORPAY_KEY_ID`, `RAZORPAY_KEY_SECRET`, `RAZORPAY_WEBHOOK_SECRET` (see `.env`). Keep them out of git.
@@ -43,13 +43,9 @@ Top row: **Dashboard · Incidents ▾ · Favorites ▾ · Workspace**. Everythin
 - **Favorites** — *Starred tickets* (click ☆ on any ticket), *Tickets I am watching*, plus your 5 latest starred tickets for quick access.
 - **Workspace** — every ticket you are involved in (raised, assigned, escalated to you, watching, commented / acted on) with tabs and a "My role" column. Staff can add someone as a read-only *watcher* from the ticket page; watchers are notified of public replies and status changes.
 
-### Demo accounts (created by the seed when `SEED_DEMO=true` — change/remove before real use)
-| Role | Email | Password |
-|---|---|---|
-| Admin | admin@barid-in.com | Admin@123 |
-| HR | hr@barid-in.com | Hr@12345 |
-| HR (IT lead) | it@barid-in.com | Hr@12345 |
-| Employee | asha@ / ravi@ / meera@barid-in.com | Employee@123 |
+### Demo accounts (DEVELOPMENT ONLY; never enable demo accounts on production)
+
+`SEED_DEMO=true` creates fictional accounts with development passwords. **Keep this disabled in production**; set `ADMIN_EMAIL` and a unique `ADMIN_PASSWORD` before first production seed or use the private `provision:company` operator script to create per-company accounts. Do not include passwords in public setup files.
 
 ## Tests & checks
 ```bash

@@ -11,6 +11,7 @@ import { authenticateToken, logAudit } from './auth';
 import { CallManager, CallUser, FinishedCall } from './callManager';
 import { failStaleCalls, PgCallStore } from './callStore';
 import { notify } from './notify';
+import { companyTier, hasTier } from './entitlements';
 
 export const REALTIME_PATH = '/api/v1/realtime';   // under /api so the existing nginx / Vite proxy rules already match it
 const num = (v: string | undefined, d: number) => { const n = parseInt(v || '', 10); return Number.isFinite(n) && n > 0 ? n : d; };
@@ -48,6 +49,8 @@ export function attachCalls(http: HttpServer, allowedOrigins?: string[]) {
       if (typeof token !== 'string' || !token) return next(new Error('unauthorized'));
       const r = await authenticateToken(token);
       if ('error' in r) return next(new Error(r.status === 403 ? 'deactivated' : 'unauthorized'));
+      const tier = await companyTier(r.user.company_id);
+      if (tier.state === 'expired' || !hasTier(tier.effectivePlan, 'mid')) return next(new Error('plan_upgrade_required'));
       const u: CallUser = { id: r.user.id, name: r.user.name, role: r.user.role, company_id: r.user.company_id };
       socket.data.user = u; socket.data.exp = r.exp;
       next();

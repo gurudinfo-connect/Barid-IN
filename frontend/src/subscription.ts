@@ -6,7 +6,7 @@ import { useToast } from './ui';
  * Feature locking by subscription plan (FRONTEND ONLY - nothing here changes what the backend allows).
  *
  *  - The plan comes from the server (GET /billing/status): during the 30-day free trial that is TRIAL_PLAN on the backend
- *    (default "advanced" = everything unlocked); after payment it is the plan that was paid for.
+ *    (default "basic" = core features available); after payment it is the plan that was paid for.
  *  - Edit FEATURES to change which plan unlocks what ('basic' = available to everybody).
  *  - If the server cannot be reached (older backend), it falls back to VITE_SUBSCRIPTION_PLAN, then to 'basic'.
  */

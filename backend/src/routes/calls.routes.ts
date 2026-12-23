@@ -6,9 +6,11 @@ import { bad } from '../lib/http';
 import { getCallManager } from '../lib/callSocket';
 import { iceServersFor, turnConfigured } from '../lib/webrtcConfig';
 import { DEFAULT_OPTIONS } from '../lib/callManager';
+import { requireTier } from '../lib/entitlements';
 
 /** Call set-up for the signed-in user. Signalling itself runs over the authenticated Socket.IO connection (lib/callSocket.ts). */
 const router = Router();
+router.use(requireAuth, requireTier('mid'));
 
 
 /** ICE servers (STUN + optional TURN) and timing. Credentials are minted per request, so they are never part of the frontend bundle. */

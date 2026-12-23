@@ -1,3 +1,4 @@
+import { requireTier } from '../lib/entitlements';
 import { withRefRetry } from '../lib/refId';
 import { Router, Request, Response } from 'express';
 import { z } from 'zod';
@@ -108,7 +109,10 @@ export function ticketFilters(u: AuthUser, q: any, params: any[]) {
   return conds.join(' AND ');
 }
 
-router.get('/', requireAuth, async (req, res) => {
+router.get('/', requireAuth, (req, res, next) => {
+  if (['watching', 'favorites'].includes(String(req.query.view || ''))) return requireTier('mid')(req, res, next);
+  next();
+}, async (req, res) => {
   const u = req.user!; const params: any[] = []; const where = ticketFilters(u, req.query, params);
   const { page, pageSize, offset } = pageParams(req.query);
   const sort = SORTS[String(req.query.sort || 'created')] || SORTS.created; const dir = String(req.query.dir) === 'asc' ? 'ASC' : 'DESC';
@@ -517,14 +521,14 @@ router.post('/:id/comments', requireAuth, upload.array('files', 5), async (req, 
 
 // ---------------- favorites & watchers ----------------
 const onSchema = z.object({ on: z.boolean() });
-router.post('/:id/favorite', requireAuth, async (req, res) => {   // star / un-star for myself
+router.post('/:id/favorite', requireAuth, requireTier('mid'), async (req, res) => {   // star / un-star for myself
   const u = req.user!; const t = await loadTicketFor(u, req.params.id); if (!t) throw notFound('Ticket not found');
   const { on } = parse(onSchema, req.body);
   if (on) await query(`INSERT INTO ticket_favorites (user_id, ticket_id) VALUES ($1,$2) ON CONFLICT DO NOTHING`, [u.id, t.id]);
   else await query(`DELETE FROM ticket_favorites WHERE user_id=$1 AND ticket_id=$2`, [u.id, t.id]);
   res.json({ ok: true, is_favorite: on });
 });
-router.post('/:id/watch', requireAuth, async (req, res) => {   // follow / unfollow for myself (only tickets I can already see)
+router.post('/:id/watch', requireAuth, requireTier('mid'), async (req, res) => {   // follow / unfollow for myself (only tickets I can already see)
   const u = req.user!; const t = await loadTicketFor(u, req.params.id); if (!t) throw notFound('Ticket not found');
   const { on } = parse(onSchema, req.body);
   if (on) await query(`INSERT INTO ticket_watchers (ticket_id, user_id, added_by) VALUES ($1,$2,$2) ON CONFLICT DO NOTHING`, [t.id, u.id]);
@@ -533,7 +537,7 @@ router.post('/:id/watch', requireAuth, async (req, res) => {   // follow / unfol
   }
   res.json({ ok: true, is_watching: on });
 });
-router.post('/:id/watchers', requireAuth, async (req, res) => {   // staff add someone else as a (read-only) watcher
+router.post('/:id/watchers', requireAuth, requireTier('mid'), async (req, res) => {   // staff add someone else as a (read-only) watcher
   const u = req.user!; if (!isStaff(u)) throw forbidden('Only staff can add watchers'); const t = await loadTicketFor(u, req.params.id); if (!t) throw notFound('Ticket not found');
   const d = parse(z.object({ user_id: z.string().uuid() }), req.body);
   if (!(await query(`SELECT 1 FROM users x JOIN company_users cu ON cu.user_id=x.id WHERE x.id=$1 AND cu.company_id=$2 AND x.is_active`, [d.user_id, u.company_id])).length) throw bad('Choose an active user from your company');
@@ -544,7 +548,7 @@ router.post('/:id/watchers', requireAuth, async (req, res) => {   // staff add s
   }
   res.json({ ok: true });
 });
-router.delete('/:id/watchers/:userId', requireAuth, async (req, res) => {
+router.delete('/:id/watchers/:userId', requireAuth, requireTier('mid'), async (req, res) => {
   const u = req.user!; if (!isStaff(u)) throw forbidden('Only staff can remove watchers'); const t = await loadTicketFor(u, req.params.id); if (!t) throw notFound('Ticket not found');
   if (!UUID_RE.test(req.params.userId)) throw bad('Invalid user');
   await query(`DELETE FROM ticket_watchers WHERE ticket_id=$1 AND user_id=$2`, [t.id, req.params.userId]);

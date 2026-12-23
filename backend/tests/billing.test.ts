@@ -5,6 +5,7 @@ import crypto from 'node:crypto';
 process.env.RAZORPAY_KEY_ID = 'rzp_test_x'; process.env.RAZORPAY_KEY_SECRET = 'secret123'; process.env.RAZORPAY_WEBHOOK_SECRET = 'whsec';
 import { describeSubscription, SubRow } from '../src/lib/billing';
 import { planCatalog, priceFor } from '../src/lib/plans';
+import { hasTier } from '../src/lib/entitlements';
 import { verifyCheckoutSignature, verifyWebhookSignature } from '../src/lib/razorpay';
 
 const DAY = 86_400_000; const now = new Date('2026-12-23T10:00:00Z');
@@ -34,4 +35,11 @@ test('checkout signature: only the HMAC of order|payment with the key secret is 
 test('webhook signature: HMAC of the raw body with the webhook secret', () => {
   const body = Buffer.from('{"event":"payment.captured"}'); const good = crypto.createHmac('sha256', 'whsec').update(body).digest('hex');
   assert.equal(verifyWebhookSignature(body, good), true); assert.equal(verifyWebhookSignature(Buffer.from('{"event":"x"}'), good), false);
+});
+
+test('server-side feature tiers do not permit basic users to access paid features', () => {
+  assert.equal(hasTier('basic', 'mid'), false);
+  assert.equal(hasTier('mid', 'advanced'), false);
+  assert.equal(hasTier('advanced', 'mid'), true);
+  assert.equal(hasTier(null, 'basic'), false);
 });

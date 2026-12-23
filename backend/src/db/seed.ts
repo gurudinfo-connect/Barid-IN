@@ -6,10 +6,11 @@ import { slaTargets } from '../lib/sla';
  * Idempotent seed. Base configuration (roles, company, admin, departments, teams, categories, SLA policies, #general) is always ensured.
  * Demo people / projects / tickets are created only when SEED_DEMO is not "false" AND the database has no tickets yet.
  */
-const ADMIN_EMAIL = process.env.ADMIN_EMAIL || 'admin@barid-in.com';
-const ADMIN_PASSWORD = process.env.ADMIN_PASSWORD || 'Admin@123';
+const ADMIN_EMAIL = process.env.ADMIN_EMAIL || (process.env.NODE_ENV === 'production' ? '' : 'admin@barid-in.com');
+const ADMIN_PASSWORD = process.env.ADMIN_PASSWORD || (process.env.NODE_ENV === 'production' ? '' : 'Admin@123');
 
 async function seed() {
+  if (!ADMIN_EMAIL || !ADMIN_PASSWORD || (process.env.NODE_ENV === 'production' && ADMIN_PASSWORD.length < 14)) throw new Error('Set a unique ADMIN_EMAIL and ADMIN_PASSWORD of at least 14 characters before production seeding.');
   console.log('Seeding Barid-IN...');
   const roleDefs: [string, string[]][] = [
     ['admin', ['*']],
@@ -73,7 +74,7 @@ async function seed() {
   const general = (await query<any>(`SELECT id FROM conversations WHERE direct_key='channel:general'`))[0].id;
   await query(`INSERT INTO conversation_members (conversation_id, user_id) SELECT $1, cu.user_id FROM company_users cu WHERE cu.company_id=$2 ON CONFLICT DO NOTHING`, [general, cid]);
 
-  if (process.env.SEED_DEMO !== 'false' && (await query<any>(`SELECT COUNT(*)::int n FROM tickets`))[0].n === 0) await demo(cid, adminId, general, mkUser, teamId);
+  if (process.env.SEED_DEMO === 'true' && (await query<any>(`SELECT COUNT(*)::int n FROM tickets`))[0].n === 0) await demo(cid, adminId, general, mkUser, teamId);
   console.log('Seed complete.');
 }
 

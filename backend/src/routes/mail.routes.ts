@@ -5,9 +5,12 @@ import { requireAuth, requireRole, logAudit } from '../lib/auth';
 import { bad, forbidden, notFound, parse, pageParams } from '../lib/http';
 import { query, withTransaction } from '../db/pool';
 import { branded, directorySQL, richHtml, validEmail } from '../lib/mailQueue';
+import { requireTier } from '../lib/entitlements';
 const router=Router();
 const canMail=(u:any)=>u.role==='admin'||u.permissions?.includes('mail.send');
 router.get('/capability',requireAuth,(req,res)=>res.json({allowed:canMail(req.user!)}));
+// Capability is still visible for the locked menu; sending, lists and delivery tracking are paid features.
+router.use(requireAuth, requireTier('advanced'));
 const mailAccess:import('express').RequestHandler=(req,_res,next)=>{if(!canMail(req.user!))throw forbidden('Bulk mailing permission required');next();};
 router.get('/recipients',requireAuth,mailAccess,async(req,res)=>{
  const people=await query<any>(directorySQL+' ORDER BY u.name',[req.user!.company_id]);

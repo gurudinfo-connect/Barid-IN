@@ -1,9 +1,12 @@
-Barid-IN
+Barid-IN Cloud Desktop (Windows, current release)
 
-Windows: unzip, then double-click install.bat.
-Mac or Linux: unzip, then run: sh install.sh
+Download the official Windows Setup from https://barid-in-website.onrender.com/install
+The installer creates shortcuts to the SAME hosted application:
+https://barid-in-frontend.onrender.com/login
+No local database, app server or default shared passwords are installed.
 
-The installer adds a Barid-IN shortcut to your desktop and starts your 30-day free trial.
-It asks for an optional work email so the team can send trial reminders. An internet connection is needed.
-After 30 days, choose a plan on the Barid-IN website to continue.
-Uninstall: delete the shortcut.
+First-login notes are opened in Notepad by the Windows setup.
+Your organisation's administrator must provision your account separately.
+Subscriptions and payments are handled only on the hosted service.
+
+For an isolated self-hosted company deployment, follow README.md and docker-compose.yml instead.
