@@ -34,7 +34,7 @@ router.delete('/departments/:id', requireAuth, admin, async (req, res) => {
 router.get('/teams', requireAuth, async (req, res) => res.json({ data: await query(`SELECT t.*, d.name AS department_name, l.name AS lead_name,
   COALESCE((SELECT json_agg(json_build_object('id', u.id, 'name', u.name)) FROM team_members m JOIN users u ON u.id=m.user_id WHERE m.team_id=t.id), '[]') AS members
   FROM teams t LEFT JOIN departments d ON d.id=t.department_id LEFT JOIN users l ON l.id=t.lead_id WHERE t.company_id=$1 ORDER BY t.name`, [req.user!.company_id]) }));
-const teamSchema = z.object({ name: z.string().trim().min(2).max(80), description: z.string().max(300).optional().nullable(), department_id: z.string().uuid().optional().nullable(), lead_id: z.string().uuid().optional().nullable(), is_active: z.boolean().optional(), user_ids: z.array(z.string().uuid()).optional() });
+const teamSchema = z.object({ name: z.string().trim().min(2).max(80), description: z.string().max(300).optional().nullable(), department_id: z.string().guid().optional().nullable(), lead_id: z.string().guid().optional().nullable(), is_active: z.boolean().optional(), user_ids: z.array(z.string().guid()).optional() });
 async function setMembers(client: any, teamId: string, ids: string[], cid: string) {
   await client.query(`DELETE FROM team_members WHERE team_id=$1`, [teamId]);
   for (const uid of ids) await client.query(`INSERT INTO team_members (team_id, user_id) SELECT $1, u.id FROM users u JOIN company_users cu ON cu.user_id=u.id WHERE u.id=$2 AND cu.company_id=$3 ON CONFLICT DO NOTHING`, [teamId, uid, cid]);
@@ -66,7 +66,7 @@ router.delete('/teams/:id', requireAuth, admin, async (req, res) => {
 router.get('/categories', requireAuth, async (req, res) => res.json({ data: await query(`SELECT c.*, t.name AS default_team_name, u.name AS default_assignee_name, (SELECT COUNT(*)::int FROM tickets x WHERE x.category_id=c.id OR x.subcategory_id=c.id) AS ticket_count
   FROM ticket_categories c LEFT JOIN teams t ON t.id=c.default_team_id LEFT JOIN users u ON u.id=c.default_assignee_id
   WHERE c.company_id=$1 ${isStaff(req.user!) && req.query.all === '1' ? '' : 'AND c.is_active'} ORDER BY c.parent_id NULLS FIRST, c.name`, [req.user!.company_id]) }));
-const catSchema = z.object({ name: z.string().trim().min(2).max(80), parent_id: z.string().uuid().optional().nullable(), default_team_id: z.string().uuid().optional().nullable(), default_assignee_id: z.string().uuid().optional().nullable(), hr_visible: z.boolean().optional(), is_active: z.boolean().optional() });
+const catSchema = z.object({ name: z.string().trim().min(2).max(80), parent_id: z.string().guid().optional().nullable(), default_team_id: z.string().guid().optional().nullable(), default_assignee_id: z.string().guid().optional().nullable(), hr_visible: z.boolean().optional(), is_active: z.boolean().optional() });
 router.post('/categories', requireAuth, admin, async (req, res) => {
   const d = parse(catSchema, req.body);
   try { const r = (await query<any>(`INSERT INTO ticket_categories (company_id, name, parent_id, default_team_id, default_assignee_id, hr_visible) VALUES ($1,$2,$3,$4,$5,$6) RETURNING *`, [req.user!.company_id, d.name, d.parent_id || null, d.default_team_id || null, d.default_assignee_id || null, d.hr_visible ?? false]))[0]; await audit(req, 'create', 'category', r.id, `${req.user!.name} created category ${d.name}`); res.status(201).json(r); } catch (e) { dup(e, 'A category with this name'); }
@@ -88,7 +88,7 @@ router.delete('/categories/:id', requireAuth, admin, async (req, res) => {   // 
 
 // ---------- SLA policies ----------
 router.get('/sla', requireAuth, async (req, res) => { if (!isStaff(req.user!)) throw forbidden(); res.json({ data: await query(`SELECT s.*, c.name AS category_name FROM sla_policies s LEFT JOIN ticket_categories c ON c.id=s.category_id WHERE s.company_id=$1 ORDER BY (s.category_id IS NOT NULL), CASE s.priority WHEN 'critical' THEN 1 WHEN 'high' THEN 2 WHEN 'medium' THEN 3 ELSE 4 END`, [req.user!.company_id]) }); });
-const slaSchema = z.object({ name: z.string().trim().min(2).max(80), priority: z.enum(PRIORITIES), category_id: z.string().uuid().optional().nullable(), first_response_minutes: z.number().int().min(1).max(525600), resolution_minutes: z.number().int().min(1).max(525600), is_active: z.boolean().optional() })
+const slaSchema = z.object({ name: z.string().trim().min(2).max(80), priority: z.enum(PRIORITIES), category_id: z.string().guid().optional().nullable(), first_response_minutes: z.number().int().min(1).max(525600), resolution_minutes: z.number().int().min(1).max(525600), is_active: z.boolean().optional() })
   .refine(d => d.resolution_minutes >= d.first_response_minutes, { message: 'Resolution time must be at least the first-response time', path: ['resolution_minutes'] });
 router.post('/sla', requireAuth, admin, async (req, res) => {
   const d = parse(slaSchema, req.body);

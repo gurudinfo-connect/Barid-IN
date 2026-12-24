@@ -41,8 +41,8 @@ router.get('/:id', requireAuth, async (req, res) => {
 });
 
 const schema = z.object({ code: z.string().trim().max(20).optional().nullable(), name: z.string().trim().min(2).max(120), description: z.string().max(5000).optional().nullable(),
-  status: z.enum(['planning', 'active', 'on_hold', 'completed', 'cancelled']).default('active'), start_date: z.string().optional().nullable(), due_date: z.string().optional().nullable(), manager_id: z.string().uuid().optional().nullable(),
-  members: z.array(z.object({ user_id: z.string().uuid(), project_role: z.string().max(60).optional().nullable() })).optional() });
+  status: z.enum(['planning', 'active', 'on_hold', 'completed', 'cancelled']).default('active'), start_date: z.string().optional().nullable(), due_date: z.string().optional().nullable(), manager_id: z.string().guid().optional().nullable(),
+  members: z.array(z.object({ user_id: z.string().guid(), project_role: z.string().max(60).optional().nullable() })).optional() });
 const dateOk = (d: any) => { if (d.start_date && d.due_date && d.due_date < d.start_date) throw bad('Due date cannot be before the start date'); };
 
 async function setMembers(c: any, projectId: string, members: { user_id: string; project_role?: string | null }[], cid: string) {
@@ -62,7 +62,7 @@ router.post('/', requireAuth, requireRole('admin'), async (req, res) => {
   res.status(201).json(p);
 });
 router.patch('/:id', requireAuth, requireRole('admin'), async (req, res) => {
-  const u = req.user!; const d = parse(schema.partial(), req.body); dateOk(d);
+  const u = req.user!; const d = parse(schema.partial().extend({ status: z.enum(['planning', 'active', 'on_hold', 'completed', 'cancelled']).optional() }), req.body); dateOk(d);
   const before = (await query<any>(`SELECT * FROM projects WHERE id=$1 AND company_id=$2`, [req.params.id, u.company_id]))[0]; if (!before) throw notFound('Project not found');
   const p = await withTransaction(async c => {
     const row = (await c.query(`UPDATE projects SET name=COALESCE($3,name), description=CASE WHEN $4::boolean THEN $5 ELSE description END, status=COALESCE($6,status), start_date=CASE WHEN $7::boolean THEN $8 ELSE start_date END, due_date=CASE WHEN $9::boolean THEN $10 ELSE due_date END, manager_id=CASE WHEN $11::boolean THEN $12 ELSE manager_id END, updated_at=now() WHERE id=$1 AND company_id=$2 RETURNING *`,

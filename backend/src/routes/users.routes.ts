@@ -93,7 +93,7 @@ router.get('/:id', requireAuth, requireRole('admin', 'hr'), async (req, res) => 
     activity: isAdminUser ? await query(`SELECT created_at, action, description FROM audit_logs WHERE user_id=$1 ORDER BY created_at DESC LIMIT 15`, [id]) : [] });
 });
 
-const createSchema = z.object({ name: z.string().trim().min(1).max(120), email: z.string().email(), phone: z.string().max(30).optional().nullable(), department_id: z.string().uuid().optional().nullable(), designation: z.string().max(80).optional().nullable(),
+const createSchema = z.object({ name: z.string().trim().min(1).max(120), email: z.string().email(), phone: z.string().max(30).optional().nullable(), department_id: z.string().guid().optional().nullable(), designation: z.string().max(80).optional().nullable(),
   password: pw, role: z.enum(ROLES) });
 router.post('/', requireAuth, requireRole('admin'), async (req, res) => {
   const p = createSchema.safeParse(req.body);
@@ -113,7 +113,7 @@ router.post('/', requireAuth, requireRole('admin'), async (req, res) => {
 async function activeAdminsExcluding(cid: string, uid: string) {
   return (await query<any>(`SELECT COUNT(*)::int n FROM company_users cu JOIN roles r ON r.id=cu.role_id JOIN users u ON u.id=cu.user_id WHERE cu.company_id=$1 AND r.name='admin' AND u.is_active AND u.id<>$2`, [cid, uid]))[0].n;
 }
-const patchSchema = z.object({ name: z.string().trim().min(1).max(120).optional(), phone: z.string().max(30).optional().nullable(), department_id: z.string().uuid().optional().nullable(), designation: z.string().max(80).optional().nullable(),
+const patchSchema = z.object({ name: z.string().trim().min(1).max(120).optional(), phone: z.string().max(30).optional().nullable(), department_id: z.string().guid().optional().nullable(), designation: z.string().max(80).optional().nullable(),
   role: z.enum(ROLES).optional(), is_active: z.boolean().optional() }).strict();
 router.patch('/:id', requireAuth, requireRole('admin'), async (req, res) => {
   if (!UUID_RE.test(req.params.id)) return res.status(404).json({ error: 'User not found' });

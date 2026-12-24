@@ -35,7 +35,7 @@ router.get('/unread', requireAuth, async (req, res) => {
 
 router.post('/conversations', requireAuth, async (req, res) => {
   const u = req.user!; const cid = u.company_id;
-  const d = parse(z.object({ type: z.enum(['direct', 'group']), user_id: z.string().uuid().optional(), user_ids: z.array(z.string().uuid()).max(100).optional(), name: z.string().trim().min(2).max(80).optional() }), req.body);
+  const d = parse(z.object({ type: z.enum(['direct', 'group']), user_id: z.string().guid().optional(), user_ids: z.array(z.string().guid()).max(100).optional(), name: z.string().trim().min(2).max(80).optional() }), req.body);
   const activeUser = async (id: string) => (await query(`SELECT 1 FROM users x JOIN company_users cu ON cu.user_id=x.id WHERE x.id=$1 AND cu.company_id=$2 AND x.is_active`, [id, cid])).length > 0;
   if (d.type === 'direct') {
     if (!d.user_id || d.user_id === u.id) throw bad('Choose someone to message'); if (!(await activeUser(d.user_id))) throw notFound('User not found');
@@ -59,7 +59,7 @@ router.get('/conversations/:id', requireAuth, async (req, res) => {
 });
 router.post('/conversations/:id/members', requireAuth, async (req, res) => {
   const u = req.user!; const c = await memberOf(u.id, req.params.id); if (c.type === 'direct' || !isStaff(u)) throw forbidden('Only HR and admins can add people to a group');
-  const d = parse(z.object({ user_ids: z.array(z.string().uuid()).min(1).max(100) }), req.body);
+  const d = parse(z.object({ user_ids: z.array(z.string().guid()).min(1).max(100) }), req.body);
   for (const id of d.user_ids) await query(`INSERT INTO conversation_members (conversation_id, user_id) SELECT $1, x.id FROM users x JOIN company_users cu ON cu.user_id=x.id WHERE x.id=$2 AND cu.company_id=$3 AND x.is_active ON CONFLICT DO NOTHING`, [c.id, id, u.company_id]);
   res.json({ ok: true });
 });

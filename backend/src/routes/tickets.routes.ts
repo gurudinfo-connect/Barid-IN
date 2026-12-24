@@ -189,10 +189,10 @@ router.get('/:id/reassign-targets', requireAuth, async (req, res) => {
 // ---------------- create ----------------
 const createSchema = z.object({
   subject: z.string().trim().min(3).max(200), description: z.string().trim().min(3).max(10000),
-  category_id: z.string().uuid(), subcategory_id: z.string().uuid().optional().nullable(),
+  category_id: z.string().guid(), subcategory_id: z.string().guid().optional().nullable(),
   priority: z.enum(PRIORITIES).default('medium'), request_type: z.enum(['incident', 'service_request', 'question', 'change']).default('incident'),
-  requester_id: z.string().uuid().optional().nullable(), department_id: z.string().uuid().optional().nullable(), project_id: z.string().uuid().optional().nullable(),
-  team_id: z.string().uuid().optional().nullable(), assignee_id: z.string().uuid().optional().nullable(),
+  requester_id: z.string().guid().optional().nullable(), department_id: z.string().guid().optional().nullable(), project_id: z.string().guid().optional().nullable(),
+  team_id: z.string().guid().optional().nullable(), assignee_id: z.string().guid().optional().nullable(),
   channel: z.enum(['self_service', 'phone', 'email', 'chat', 'walk_in']).optional().nullable(),
   impact: z.enum(['high', 'medium', 'low']).optional().nullable(), urgency: z.enum(['high', 'medium', 'low']).optional().nullable(),
   service: z.string().trim().max(200).optional().nullable(), service_offering: z.string().trim().max(200).optional().nullable(), configuration_item: z.string().trim().max(200).optional().nullable(),
@@ -392,7 +392,7 @@ router.post('/:id/status', requireAuth, async (req, res) => {
   const d = parse(statusSchema, req.body); await changeStatus(u, t.id, d.status, d.note); res.json({ ok: true });
 });
 
-const assignSchema = z.object({ assignee_id: z.string().uuid().nullable().optional(), team_id: z.string().uuid().nullable().optional(), note: z.string().max(1000).optional().nullable() });
+const assignSchema = z.object({ assignee_id: z.string().guid().nullable().optional(), team_id: z.string().guid().nullable().optional(), note: z.string().max(1000).optional().nullable() });
 router.post('/:id/assign', requireAuth, async (req, res) => {
   const u = req.user!; const t = await loadTicketFor(u, req.params.id); if (!t) throw notFound('Ticket not found');
   const d = parse(assignSchema, req.body); if (d.assignee_id === undefined && d.team_id === undefined) throw bad('Choose an assignee or a team');
@@ -454,7 +454,7 @@ router.post('/:id/updates', requireAuth, async (req, res) => {
   res.json({ ok: true });
 });
 
-const patchSchema = z.object({ priority: z.enum(PRIORITIES).optional(), category_id: z.string().uuid().optional(), project_id: z.string().uuid().nullable().optional(), subject: z.string().trim().min(3).max(200).optional() }).strict();
+const patchSchema = z.object({ priority: z.enum(PRIORITIES).optional(), category_id: z.string().guid().optional(), project_id: z.string().guid().nullable().optional(), subject: z.string().trim().min(3).max(200).optional() }).strict();
 export async function patchTicket(u: AuthUser, ticketId: string, d: z.infer<typeof patchSchema>) {
   if (!isStaff(u)) throw forbidden('Only staff can edit ticket fields');
   const t = (await query<any>(`SELECT * FROM tickets WHERE id=$1 AND company_id=$2`, [ticketId, u.company_id]))[0]; if (!t) throw notFound('Ticket not found');
@@ -539,7 +539,7 @@ router.post('/:id/watch', requireAuth, requireTier('mid'), async (req, res) => {
 });
 router.post('/:id/watchers', requireAuth, requireTier('mid'), async (req, res) => {   // staff add someone else as a (read-only) watcher
   const u = req.user!; if (!isStaff(u)) throw forbidden('Only staff can add watchers'); const t = await loadTicketFor(u, req.params.id); if (!t) throw notFound('Ticket not found');
-  const d = parse(z.object({ user_id: z.string().uuid() }), req.body);
+  const d = parse(z.object({ user_id: z.string().guid() }), req.body);
   if (!(await query(`SELECT 1 FROM users x JOIN company_users cu ON cu.user_id=x.id WHERE x.id=$1 AND cu.company_id=$2 AND x.is_active`, [d.user_id, u.company_id])).length) throw bad('Choose an active user from your company');
   const ins = await query<any>(`INSERT INTO ticket_watchers (ticket_id, user_id, added_by) VALUES ($1,$2,$3) ON CONFLICT DO NOTHING RETURNING user_id`, [t.id, d.user_id, u.id]);
   if (ins.length) {
@@ -558,7 +558,7 @@ router.delete('/:id/watchers/:userId', requireAuth, requireTier('mid'), async (r
 // ---------------- escalation ----------------
 router.post('/:id/escalate', requireAuth, async (req, res) => {
   const u = req.user!; if (!isStaff(u)) throw forbidden('Only staff can escalate'); const t = await loadTicketFor(u, req.params.id); if (!t) throw notFound('Ticket not found');
-  const d = parse(z.object({ reason: z.string().trim().min(3).max(1000), to_user_id: z.string().uuid().optional().nullable() }), req.body);
+  const d = parse(z.object({ reason: z.string().trim().min(3).max(1000), to_user_id: z.string().guid().optional().nullable() }), req.body);
   if (TERMINAL.includes(t.status)) throw bad('Resolved or closed tickets cannot be escalated'); if (t.is_escalated) throw bad('Ticket is already escalated');
   if (d.to_user_id && !(await query(`SELECT 1 FROM users u JOIN company_users cu ON cu.user_id=u.id JOIN roles r ON r.id=cu.role_id WHERE u.id=$1 AND cu.company_id=$2 AND u.is_active AND r.name='admin'`, [d.to_user_id, u.company_id])).length) throw bad('Escalate to an active admin');
   await withTransaction(async (c) => {
@@ -581,7 +581,7 @@ router.post('/:id/deescalate', requireAuth, async (req, res) => {
 // ---------------- bulk ----------------
 router.post('/bulk', requireAuth, async (req, res) => {
   const u = req.user!; if (!isStaff(u)) throw forbidden('Only staff can run bulk updates');
-  const d = parse(z.object({ ids: z.array(z.string().uuid()).min(1).max(100), action: z.enum(['assign', 'status', 'priority']), assignee_id: z.string().uuid().nullable().optional(), status: z.enum(STATUSES).optional(), priority: z.enum(PRIORITIES).optional(), note: z.string().max(2000).optional() }), req.body);
+  const d = parse(z.object({ ids: z.array(z.string().guid()).min(1).max(100), action: z.enum(['assign', 'status', 'priority']), assignee_id: z.string().guid().nullable().optional(), status: z.enum(STATUSES).optional(), priority: z.enum(PRIORITIES).optional(), note: z.string().max(2000).optional() }), req.body);
   if (d.action === 'assign' && d.assignee_id === undefined) throw bad('Choose who to assign to');
   if (d.action === 'status' && !d.status) throw bad('Choose a status'); if (d.action === 'priority' && !d.priority) throw bad('Choose a priority');
   const failed: { id: string; error: string }[] = []; let updated = 0;

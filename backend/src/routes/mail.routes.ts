@@ -18,7 +18,7 @@ router.get('/recipients',requireAuth,mailAccess,async(req,res)=>{
 });
 router.get('/templates',requireAuth,mailAccess,async(req,res)=>res.json({data:await query('SELECT id,name,subject,body FROM mail_templates WHERE company_id IS NULL OR company_id=$1 ORDER BY name',[req.user!.company_id])}));
 const files=multer({storage:multer.memoryStorage(),limits:{fileSize:5*1024*1024,files:3,fields:5,fieldSize:128*1024}}).array('files',3);
-const schema=z.object({requestKey:z.string().uuid(),subject:z.string().trim().min(1).max(200).refine(s=>!/[\r\n]/.test(s),'Invalid subject'),body:z.string().trim().min(1).max(30000),to:z.array(z.string().uuid()).max(2000),cc:z.array(z.string().uuid()).max(2000),bcc:z.array(z.string().uuid()).max(2000)});
+const schema=z.object({requestKey:z.string().guid(),subject:z.string().trim().min(1).max(200).refine(s=>!/[\r\n]/.test(s),'Invalid subject'),body:z.string().trim().min(1).max(30000),to:z.array(z.string().guid()).max(2000),cc:z.array(z.string().guid()).max(2000),bcc:z.array(z.string().guid()).max(2000)});
 function allowedAttachment(f:Express.Multer.File){ const n=f.originalname.toLowerCase(); const b=f.buffer;
  return (n.endsWith('.pdf')&&f.mimetype==='application/pdf'&&b.subarray(0,5).toString()==='%PDF-') || (n.endsWith('.png')&&f.mimetype==='image/png'&&b.subarray(0,8).equals(Buffer.from([137,80,78,71,13,10,26,10]))) || (/\.jpe?g$/.test(n)&&f.mimetype==='image/jpeg'&&b[0]===255&&b[1]===216&&b[2]===255) || (n.endsWith('.txt')&&f.mimetype==='text/plain'&&!b.includes(0)&&!b.toString('utf8').includes('\ufffd'));
 }
@@ -54,7 +54,7 @@ router.get('/dashboard',requireAuth,mailAccess,async(req,res)=>{
  res.json({stats,data,page,pageSize,smtpConfigured:!!(process.env.SMTP_HOST&&process.env.SMTP_USER&&process.env.SMTP_PASSWORD)});
 });
 router.post('/jobs/:id/retry',requireAuth,mailAccess,async(req,res)=>{
- const u=req.user!; const id=parse(z.string().uuid(),req.params.id);
+ const u=req.user!; const id=parse(z.string().guid(),req.params.id);
  await withTransaction(async c=>{
   const j=(await c.query(`UPDATE mail_jobs j SET status='pending',attempts=0,error=NULL,next_attempt=now() WHERE j.id=$1 AND j.company_id=$2 AND j.status='failed' AND ($3::boolean OR EXISTS(SELECT 1 FROM mail_campaigns m WHERE m.id=j.campaign_id AND m.created_by=$4)) RETURNING j.id`,[id,u.company_id,u.role==='admin',u.id])).rows[0];if(!j)throw notFound('Failed email not found');
   await c.query(`INSERT INTO mail_attempts(job_id,status,actor) VALUES($1,'manual_retry',$2)`,[id,u.id]);
@@ -63,7 +63,7 @@ router.post('/jobs/:id/retry',requireAuth,mailAccess,async(req,res)=>{
 });
 router.get('/departments',requireAuth,mailAccess,requireRole('admin'),async(req,res)=>res.json({data:await query('SELECT id,name,head_id FROM departments WHERE company_id=$1 ORDER BY name',[req.user!.company_id])}));
 router.patch('/departments/:id/head',requireAuth,mailAccess,requireRole('admin'),async(req,res)=>{
- const u=req.user!,id=parse(z.string().uuid(),req.params.id),head=parse(z.string().uuid().nullable(),req.body.head_id);
+ const u=req.user!,id=parse(z.string().guid(),req.params.id),head=parse(z.string().guid().nullable(),req.body.head_id);
  if(head&&!(await query(directorySQL+' AND u.id=$2 AND u.department_id=$3',[u.company_id,head,id])).length)throw bad('Choose an active member of the department');
  const r=await query('UPDATE departments SET head_id=$3 WHERE id=$1 AND company_id=$2 RETURNING id',[id,u.company_id,head]);if(!r.length)throw notFound();
  await logAudit({company_id:u.company_id,user_id:u.id,action:'update',entity_type:'department',entity_id:id,new_value:{head_id:head},module:'mail'});res.json({ok:true});

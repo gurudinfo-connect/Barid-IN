@@ -53,9 +53,9 @@ router.get('/:id', requireAuth, async (req, res) => {
   res.json({ ...t, updates: await query(`SELECT tu.id, tu.type, tu.status, tu.note, tu.created_at, u.name AS user_name FROM task_updates tu LEFT JOIN users u ON u.id=tu.user_id WHERE tu.task_id=$1 ORDER BY tu.created_at`, [t.id]) });
 });
 
-const base = z.object({ title: z.string().trim().min(2).max(200), description: z.string().max(5000).optional().nullable(), assigned_to: z.string().uuid().optional().nullable(),
+const base = z.object({ title: z.string().trim().min(2).max(200), description: z.string().max(5000).optional().nullable(), assigned_to: z.string().guid().optional().nullable(),
   priority: z.enum(['low', 'medium', 'high', 'urgent']).default('medium'), start_date: z.string().optional().nullable(), due_date: z.string().optional().nullable(),
-  project_id: z.string().uuid().optional().nullable(), ticket_id: z.string().uuid().optional().nullable(), team_id: z.string().uuid().optional().nullable() });
+  project_id: z.string().guid().optional().nullable(), ticket_id: z.string().guid().optional().nullable(), team_id: z.string().guid().optional().nullable() });
 const emptyToNull = (b: any) => Object.fromEntries(Object.entries(b || {}).map(([k, v]) => [k, v === '' ? null : v]));
 
 async function validateLinks(u: any, d: any) {
@@ -82,7 +82,7 @@ router.post('/', requireAuth, async (req, res) => {
 router.patch('/:id', requireAuth, async (req, res) => {
   const u = req.user!; const t = await loadTask(u, req.params.id);
   const isAssignee = t.assigned_to === u.id; const canEdit = isAdmin(u) || t.created_by === u.id || u.role === 'hr';
-  const d = parse(base.partial().extend({ status: z.enum(['pending', 'in_progress', 'completed', 'cancelled']).optional(), note: z.string().max(2000).optional().nullable() }), emptyToNull(req.body));
+  const d = parse(base.partial().extend({ priority: z.enum(['low', 'medium', 'high', 'urgent']).optional(), status: z.enum(['pending', 'in_progress', 'completed', 'cancelled']).optional(), note: z.string().max(2000).optional().nullable() }), emptyToNull(req.body));
   const { status, note, ...fields } = d;
   if (Object.keys(fields).length && !canEdit) throw forbidden('Only the creator, HR or an admin can edit task details');
   if (status && !(isAssignee || canEdit)) throw forbidden();
